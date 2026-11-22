@@ -115,7 +115,7 @@ export function PayablesPage() {
                     <ReceiptText className="size-4.5" aria-hidden />
                   </span>
                   <div className="grid min-w-0">
-                    <h2 className="truncate text-[15px] font-semibold">{name(g.name)}</h2>
+                    <h2 className="text-[15px] leading-snug font-semibold max-sm:line-clamp-2 max-sm:break-words sm:truncate">{name(g.name)}</h2>
                     <p className="text-xs text-muted-foreground">{t("count", { count: g.bills.length })}</p>
                   </div>
                 </div>
@@ -138,8 +138,8 @@ export function PayablesPage() {
                     </button>
                     <Link href={`/documents/${b.id}`} className="press flex min-w-0 flex-1 items-center gap-3 rounded-lg">
                       <span className="grid min-w-0 flex-1">
-                        <span className="truncate text-[14px]">{b.doc.docNo || "—"}</span>
-                        <span className="truncate text-xs text-muted-foreground tabular-nums">
+                        <span className="text-[14px] leading-snug max-sm:break-all sm:truncate">{b.doc.docNo || "—"}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums sm:truncate">
                           {sd(b.doc.date)}
                           {b.doc.dueDate ? ` · ${t("due", { date: sd(b.doc.dueDate) })}` : ""}
                         </span>

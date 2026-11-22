@@ -105,7 +105,10 @@ export async function saveCash(d: CashDraft) {
   await reload();
 }
 
-/** Admins only (the database refuses others, and any line of a closed month) */
+/** Reads the cash box again (after a deleted line was put back, lib/trash-store) */
+export const refreshCash = (): Promise<void> => reload();
+
+/** Admins only (the database refuses others, and any line of a closed month); the line is kept in the trash table */
 export async function deleteCash(id: string) {
   const { data, error } = await supabaseBrowser().from("cash_moves").delete().eq("id", id).select("id");
   if (error) throw error;

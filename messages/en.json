@@ -3359,5 +3359,31 @@
     "fine": "No problem",
     "extraAmount": "+{amount}",
     "answersHint": "Check: opens the review and hides this for you only · No problem: hides it for everyone"
+  },
+  "kept": {
+    "title": "Deleted records",
+    "sub": "Deleted sales, cash lines and contracts are kept here. If one was deleted by mistake, press Restore. Deleted records are not counted in any total.",
+    "empty": "No deleted records.",
+    "loading": "Loading",
+    "count": "{count}",
+    "kind": {
+      "sales": "Sales",
+      "cash_moves": "Cash",
+      "contracts": "Contract"
+    },
+    "cash": {
+      "in": "put in",
+      "out": "spent",
+      "count": "counted"
+    },
+    "by": "{name} · deleted {date}",
+    "byLine": "LINE or automatic",
+    "someone": "Unknown",
+    "withFile": "Has a file",
+    "restore": "Restore",
+    "restored": "Restored.",
+    "locked": "That month is closed, so this cannot be restored. Reopen the month first.",
+    "exists": "The same record for that day is already in, so this cannot be restored.",
+    "failed": "That did not work. Please try again in a moment."
   }
 }

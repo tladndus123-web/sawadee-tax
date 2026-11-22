@@ -188,7 +188,10 @@ export async function saveSalesBulk(days: ImportDay[], branchId = ""): Promise<{
   return { saved: open.length, locked: valid.length - open.length, invalid: days.length - valid.length };
 }
 
-/** Admins only (the database refuses anyone else) */
+/** Reads the sales again (after a deleted line was put back, lib/trash-store) */
+export const refreshSales = (): Promise<void> => reload();
+
+/** Admins only (the database refuses anyone else); the line is kept in the trash table and can be put back */
 export async function deleteSale(id: string) {
   const { data, error } = await supabaseBrowser().from("sales").delete().eq("id", id).select("id");
   if (error) throw error;

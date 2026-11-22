@@ -109,10 +109,10 @@ export async function removeContractFile(c: Contract): Promise<Contract> {
   return rowToContract(data as Record<string, unknown>);
 }
 
+/** The contract is kept in the trash table and can be put back (설정 → 삭제한 기록), so its file stays in storage */
 export async function deleteContract(c: Contract): Promise<void> {
   const { error } = await supabaseBrowser().from("contracts").delete().eq("id", c.id);
   if (error) throw error;
-  if (c.filePath) await removeFile(c.filePath);
 }
 
 /** A 10-minute link to the contract's file (only a path inside the contracts folder is signed) */

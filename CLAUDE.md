@@ -364,4 +364,11 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   `…001600_stock_take.sql`, `…001700_stock_import.sql`; tests `supabase/tests/stock.test.sql`). It reads TAX tables (branches, members, branch PINs via
   `can_see_branch()`) and writes one: `stock_counts` (month-end stock money), only from a confirmed stocktake
   (`stock_take()`, note "Sawadee STOCK"), never in a closed month.
+- **삭제한 기록** (2026-11-22, owner after the three-view check): a deleted sales line, cash-box line or contract is
+  kept whole in `trash` (`…005200_trash.sql`: trigger `keep_deleted` on the three tables, so LINE / service-role deletes
+  are kept too; who + when; admins read, nobody writes by hand) and put back with `restore_trash(id)` from 설정 → 삭제한
+  기록 (`TrashCard`, `lib/trash.ts`, `lib/trash-store.ts`; messages `kept.*` — `trash.*` is the ledger's own trash). A
+  closed month or a line that is in again refuses the restore. A deleted contract's file stays in storage
+  (`deleteContract` no longer removes it). Nothing reads `trash` for figures. A new column on one of the three tables
+  needs a default, or old kept rows cannot be restored.
 - New migration → apply locally (`npx supabase migration up`), `npm run db:test`, then push to cloud.
