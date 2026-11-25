@@ -47,3 +47,26 @@ describe("parseSalesReply", () => {
     expect(parseSalesReply({ entries: [{ date: "2026-10-01", gross: 0 }] }).notReport).toBe(true);
   });
 });
+
+describe("sales paid by coupon or on credit (feedback 2026-11-25)", () => {
+  const pay = (...a: [string, number][]) => a.map(([name, amount]) => ({ name, amount }));
+  it("counts coupons and hotel credit when the sales read left them out", () => {
+    const [r] = readings({ entries: [{ date: "2026-11-20", channel: "store", gross: 12000, vat: 785.05, payments: pay(["Cash", 7000], ["Credit Card", 5000], ["Breakfast Coupon", 3500], ["FB Credit Homa", 1500]) }] });
+    expect(r.gross).toBe(17000);
+    expect(r.unclear).toContain("gross");
+    // The VAT printed for the cashier's part only is worked out again for the whole, to check
+    expect(r.vat).toBe(1112.15);
+    expect(r.unclear).toContain("vat");
+  });
+  it("keeps a report whose sales were all paid by coupon", () => {
+    const [r] = readings({ entries: [{ date: "2026-11-20", channel: "store", gross: 0, vat: null, payments: pay(["Yuna Breakfast Homa", 8560]) }] });
+    expect(r.gross).toBe(8560);
+    expect(r.vat).toBe(560);
+  });
+  it("leaves the sales alone when the payments match, or when apps are split off the same report", () => {
+    const [a] = readings({ entries: [{ date: "2026-11-20", channel: "store", gross: 17000, vat: 1112.15, payments: pay(["Cash", 12000], ["Breakfast Coupon", 5000]) }] });
+    expect([a.gross, a.unclear]).toEqual([17000, []]);
+    const r = readings({ entries: [{ date: "2026-11-20", channel: "store", gross: 9000, vat: 588.79, payments: pay(["Cash", 12000]) }, { date: "2026-11-20", channel: "grab", gross: 3000, vat: 196.26 }] });
+    expect(r.map((x) => x.gross)).toEqual([9000, 3000]);
+  });
+});

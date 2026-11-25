@@ -364,6 +364,12 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   `…001600_stock_take.sql`, `…001700_stock_import.sql`; tests `supabase/tests/stock.test.sql`). It reads TAX tables (branches, members, branch PINs via
   `can_see_branch()`) and writes one: `stock_counts` (month-end stock money), only from a confirmed stocktake
   (`stock_take()`, note "Sawadee STOCK"), never in a closed month.
+- **Coupons and hotel credit are sales** (2026-11-25, YUNA via Nakamoto: "Yuna Breakfast Homa", "Breakfast Coupon",
+  "FB Credit Homa" were missing): the closing-report prompt (`lib/extract-sales.ts`) says every way of paying —
+  coupons, room / hotel / company charges, partner credit — is part of gross, and asks for the report's payment lines
+  (`payments`). `parseSalesReply` (lib/sales-reading) raises gross to the payment total when that is bigger (only for an
+  entry that is its day's whole report), works VAT out again and marks both to check. Reports already saved are not
+  changed: re-read or fixed by hand on the sales screen.
 - **삭제한 기록** (2026-11-22, owner after the three-view check): a deleted sales line, cash-box line or contract is
   kept whole in `trash` (`…005200_trash.sql`: trigger `keep_deleted` on the three tables, so LINE / service-role deletes
   are kept too; who + when; admins read, nobody writes by hand) and put back with `restore_trash(id)` from 설정 → 삭제한

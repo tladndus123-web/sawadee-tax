@@ -23,14 +23,30 @@ export const MAX_ENTRIES = 31;
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v * 100) / 100) : Math.max(0, Number(String(v ?? "").replace(/,/g, "")) || 0));
 
-function one(json: Record<string, unknown>): SalesReading {
+/** The sum of the payment lines the AI listed for one entry (cash, card, coupons, hotel credit …), 0 when none */
+function paidTotal(json: Record<string, unknown>): number {
+  const lines = Array.isArray(json.payments) ? (json.payments as unknown[]) : [];
+  return fromSatang(lines.reduce<number>((a, p) => a + (p && typeof p === "object" ? toSatang(num((p as Record<string, unknown>).amount)) : 0), 0));
+}
+
+function one(json: Record<string, unknown>, alone: boolean): SalesReading {
   const date = typeof json.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(json.date) ? json.date : "";
   const channel = (CHANNELS as readonly string[]).includes(String(json.channel)) ? (json.channel as Channel) : "store";
-  const gross = num(json.gross);
+  let gross = num(json.gross);
   const exempt = num(json.exempt);
   const unclear = Array.isArray(json.unclear) ? json.unclear.map(String) : [];
+  // Feedback 2026-11-25 (YUNA: "Yuna Breakfast Homa", "Breakfast Coupon", "FB Credit Homa" were not counted): sales paid
+  // by coupon or on a hotel's credit are sales too. When the payment lines of a whole report add up to more than the
+  // sales read, the payments win, marked to check. Only for an entry that is the whole report of its day.
+  const paid = alone ? paidTotal(json) : 0;
+  const raised = paid > gross + 1;
+  if (raised) {
+    gross = paid;
+    if (!unclear.includes("gross")) unclear.push("gross");
+  }
   // No VAT printed for this line (e.g. a delivery app's part of a Z report): 7 % inside the sales, to check
-  const vatGiven = json.vat !== null && json.vat !== undefined && json.vat !== "";
+  // (a VAT printed for the smaller figure does not cover the raised one: worked out again, to check)
+  const vatGiven = !raised && json.vat !== null && json.vat !== undefined && json.vat !== "";
   const vat = vatGiven ? num(json.vat) : vatInsideSales(gross, exempt);
   if (!vatGiven && !unclear.includes("vat")) unclear.push("vat");
   if (!date && !unclear.includes("date")) unclear.push("date");
@@ -54,9 +70,11 @@ function one(json: Record<string, unknown>): SalesReading {
  */
 export function parseSalesReply(json: Record<string, unknown>): { notReport: true } | { notReport: false; readings: SalesReading[] } {
   if (json.notReport === true) return { notReport: true };
-  const raw = Array.isArray(json.entries) ? (json.entries as Record<string, unknown>[]) : [json];
+  const raw = (Array.isArray(json.entries) ? (json.entries as Record<string, unknown>[]) : [json]).slice(0, MAX_ENTRIES).filter((x) => x && typeof x === "object");
+  const perDay = new Map<unknown, number>();
+  for (const x of raw) perDay.set(x.date, (perDay.get(x.date) ?? 0) + 1);
   const out: SalesReading[] = [];
-  for (const r of raw.slice(0, MAX_ENTRIES).filter((x) => x && typeof x === "object").map(one)) {
+  for (const r of raw.map((x) => one(x, perDay.get(x.date) === 1))) {
     if (!r.gross) continue;
     const same = out.find((x) => x.date === r.date && x.channel === r.channel);
     if (!same) {
