@@ -4,6 +4,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { readingFor, type SourceType } from "./extract-server";
 import { parseSalesReply, type SalesReading } from "./sales-reading";
+import { NO_RULES, type TenderRules } from "./sales-tenders";
 
 export type { SalesReading };
 
@@ -38,7 +39,7 @@ export type SalesOutcome = { ok: true; readings: SalesReading[] } | { ok: false;
 
 
 /** `batch`: how many reports were picked together — 3 or more are read with the bulk setup (Opus 5.5) */
-export async function readSalesReport(file: Buffer, type: SourceType, signal?: AbortSignal, batch = 1): Promise<SalesOutcome> {
+export async function readSalesReport(file: Buffer, type: SourceType, signal?: AbortSignal, batch = 1, rules: TenderRules = NO_RULES): Promise<SalesOutcome> {
   client ??= new Anthropic({ maxRetries: 2 });
   const { model, effort } = readingFor(batch);
   const data = file.toString("base64");
@@ -54,7 +55,7 @@ export async function readSalesReport(file: Buffer, type: SourceType, signal?: A
     if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { ok: false, code: "aiFail", status: 502, detail: `stop_reason=${res.stop_reason}` };
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Record<string, unknown>;
-    const parsed = parseSalesReply(json);
+    const parsed = parseSalesReply(json, rules);
     if (parsed.notReport) return { ok: false, code: "notReport", status: 422 };
     return { ok: true, readings: parsed.readings };
   } catch (error) {

@@ -375,6 +375,16 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   undone the same day (scripts/fix-coupon-sales-undo.mts). Now the AI copies `revenueTotal` + every `nonRevenue` line and
   the code adds them (`splitTotal`, leaving `GIVEN_AWAY` names out; VAT 7/107 inside) — the AI's own sum was off on 9 of
   31 real reports, the code's sum on 0. Check script on live photos: scripts/zz-check31.mts (read only).
+- **Non-revenue lines by name** (2026-11-29, Nakamoto again: "Welfare와 Marketing까지 매출에 가산" — the 11-25 fix counted
+  every payment; the staff had been correcting the read figure by hand each time, so the saved lines were right):
+  `lib/sales-tenders.ts` decides each non-revenue line by its NAME — company words first (`company_settings.extras`
+  `salesSkip`, then `salesCount`; seeded with "Homa", …005300), then built-in `GIVEN_AWAY` (welfare, marketing, staff,
+  complimentary … → not sales) and `BILLED` (coupon, voucher, credit, room, hotel … → sales); a name no rule knows is
+  left out and marks the sales to check. The reading carries `revenue` + `tenders` to the review dialog
+  (`SalesReview`: chips to switch a line in or out, sales and VAT follow, the choice is remembered on save via
+  `rememberTenders`); a single report with such lines opens the review dialog, not the sheet. Settings → 매출 리포트
+  비매출 결제 (`TenderCard`, admins) lists and edits the words. **Before changing how sales are read: run
+  scripts/zz-check31.mts on the real photos (31/31 must stay right) and look at a photo first.**
 - **Nightly sales-upload card** (2026-11-28, owner: "매출 업로드되면 라인으로 알림 … 하루 한 번 묶어서", and "매일 저녁 열시에
   오는 거 꺼" — that was the Grok Bot "오늘 정리" routine via send_line_to_owner; the month-end report on the 1st stays):
   second Vercel cron `0 15 * * *` (22:00 Bangkok) → `/api/cron/sales-uploads`: sales lines saved in the last 24 hours, one

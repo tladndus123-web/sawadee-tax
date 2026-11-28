@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseSalesReply } from "./sales-reading";
+import type { TenderRules } from "./sales-tenders";
 
-const readings = (json: Record<string, unknown>) => {
-  const r = parseSalesReply(json);
+// The words YUNA's company keeps in its settings: lines named after the hotel are sales
+const HOMA: TenderRules = { count: ["Homa"], skip: [] };
+const readings = (json: Record<string, unknown>, rules = HOMA) => {
+  const r = parseSalesReply(json, rules);
   if (r.notReport) throw new Error("notReport");
   return r.readings;
 };
@@ -93,7 +96,8 @@ describe("a report that splits revenue from non-revenue (feedback 2026-11-28)", 
     const [r] = readings({ entries: [{ date: "2026-11-24", channel: "store", gross: 9382.37, vat: 461.37, revenueTotal: 7052.37, nonRevenue: nr(["Marketing (การตลาด)", 1230.5], ["FB Credit Homa", 2097.2], ["Welfare (สวัสดิการ)", 267.5]) }] });
     expect(r.gross).toBe(9149.57);
     expect(r.vat).toBe(598.57);
-    expect(r.unclear).toContain("gross");
+    // from printed figures and known names: nothing to check, whatever the AI's own sum was
+    expect(r.unclear).not.toContain("gross");
     // A breakfast with no revenue at all: the hotel and the coupons are the sales
     const [b] = readings({ entries: [{ date: "2026-11-24", channel: "store", gross: 0, vat: 0, revenueTotal: 0, nonRevenue: nr(["Breakfast Coupon", 440], ["Welfare (สวัสดิการ)", 220], ["Yuna Breakfast Homa", 9900.12]) }] });
     expect(b.gross).toBe(10340.12);
@@ -101,5 +105,37 @@ describe("a report that splits revenue from non-revenue (feedback 2026-11-28)", 
   it("marks nothing when the AI's own figure was right", () => {
     const [r] = readings({ entries: [{ date: "2026-11-07", channel: "store", gross: 11166.62, vat: 730.53, revenueTotal: 1046.5, nonRevenue: nr(["Yuna Breakfast Homa", 9240.11], ["Breakfast Coupon", 880.01], ["Welfare (สวัสดิการ)", 220]) }] });
     expect([r.gross, r.vat, r.unclear]).toEqual([11166.62, 730.53, []]);
+  });
+});
+
+describe("non-revenue lines by name (feedback 2026-11-29: welfare and marketing must not count)", () => {
+  const nr = (...a: [string, number][]) => a.map(([name, amount]) => ({ name, amount }));
+  const entry = { date: "2026-11-26", channel: "store", gross: 0, vat: 0, revenueTotal: 1000 };
+  it("says for each line whether it counts, for the review screen", () => {
+    const [r] = readings({ entries: [{ ...entry, unclear: ["gross", "vat", "payments", "bills"], nonRevenue: nr(["FB Credit Homa", 200], ["Welfare (สวัสดิการ)", 50], ["Marketing (การตลาด)", 30], ["Breakfast Coupon", 100], ["Yuna Breakfast Homa", 400]) }] });
+    expect(r.gross).toBe(1700);
+    // every name is known and the figures are printed: only what the app did not work out stays marked
+    expect(r.unclear).toEqual(["bills"]);
+    expect(r.revenue).toBe(1000);
+    expect(r.tenders?.map((t) => [t.name, t.counted, t.sure])).toEqual([
+      ["FB Credit Homa", true, true],
+      ["Welfare (สวัสดิการ)", false, true],
+      ["Marketing (การตลาด)", false, true],
+      ["Breakfast Coupon", true, true],
+      ["Yuna Breakfast Homa", true, true],
+    ]);
+  });
+  it("leaves a line no rule knows out of the sales and marks the sales to check", () => {
+    const [r] = readings({ entries: [{ ...entry, gross: 1000, nonRevenue: nr(["Yuna Breakfast Homa", 400]) }] }, { count: [], skip: [] });
+    expect([r.gross, r.tenders?.[0].counted, r.tenders?.[0].sure]).toEqual([1000, false, false]);
+    expect(r.unclear).toContain("gross");
+  });
+  it("follows the company's own words before the built-in ones", () => {
+    const [r] = readings({ entries: [{ ...entry, nonRevenue: nr(["Marketing (การตลาด)", 30], ["FB Credit Homa", 200]) }] }, { count: ["Marketing"], skip: ["FB Credit"] });
+    expect(r.gross).toBe(1030);
+  });
+  it("keeps a report whose lines are all still to decide", () => {
+    const r = readings({ entries: [{ ...entry, revenueTotal: 0, nonRevenue: nr(["Partner A", 500]) }] }, { count: [], skip: [] });
+    expect([r.length, r[0].gross]).toEqual([1, 0]);
   });
 });

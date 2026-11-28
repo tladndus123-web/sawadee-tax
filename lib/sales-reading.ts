@@ -4,6 +4,9 @@
 
 import { fromSatang, toSatang } from "./money";
 import { CHANNELS, type Channel, vatInsideSales } from "./sales";
+import { classifyTender, GIVEN_AWAY, NO_RULES, type Tender, tenderGross, type TenderRules } from "./sales-tenders";
+
+export { GIVEN_AWAY };
 
 export type SalesReading = {
   date: string;
@@ -16,18 +19,16 @@ export type SalesReading = {
   exempt: number;
   confidence: "high" | "medium" | "low";
   unclear: string[];
+  /** A report that splits revenue from non-revenue: its printed revenue total and each non-revenue payment line,
+   * counted in the sales or not (lib/sales-tenders). The review screen shows them and lets a person switch one. */
+  revenue?: number;
+  tenders?: Tender[];
 };
 
 /** At most this many entries from one picture (a month of one app) */
 export const MAX_ENTRIES = 31;
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v * 100) / 100) : Math.max(0, Number(String(v ?? "").replace(/,/g, "")) || 0));
-
-/**
- * Food given away, not sold (feedback 2026-11-28: YUNA's POS lists "Welfare (สวัสดิการ)" and "Marketing (การตลาด)" as
- * non-revenue payments beside the hotel's coupons and credit): never counted, whatever the AI said.
- */
-export const GIVEN_AWAY = /welfare|สวัสดิการ|staff|พนักงาน|marketing|การตลาด|promot|complimentary|comp|entertain|ฟรี|free|tasting|ชิม|waste|ทิ้ง|เสีย/i;
 
 /** The sum of the sold payment lines the AI listed for one entry (cash, card, coupons, hotel credit …), 0 when none */
 function paidTotal(json: Record<string, unknown>): number {
@@ -41,15 +42,19 @@ function paidTotal(json: Record<string, unknown>): number {
   );
 }
 
-/** Printed revenue total + the billed non-revenue lines, or null when the report does not split them */
-function splitTotal(json: Record<string, unknown>): number | null {
+/** The printed revenue total and the non-revenue lines, each counted or not, or null when the report does not split them */
+function splitParts(json: Record<string, unknown>, rules: TenderRules): { revenue: number; tenders: Tender[] } | null {
   const lines = Array.isArray(json.nonRevenue) ? (json.nonRevenue as unknown[]).filter((p): p is Record<string, unknown> => !!p && typeof p === "object") : [];
   const revenue = json.revenueTotal;
   if (!lines.length || revenue === null || revenue === undefined || revenue === "") return null;
-  return fromSatang(lines.reduce<number>((a, l) => (GIVEN_AWAY.test(String(l.name ?? "")) ? a : a + toSatang(num(l.amount))), toSatang(num(revenue))));
+  const tenders = lines
+    .map((l) => ({ name: String(l.name ?? "").replace(/\s+/g, " ").trim().slice(0, 60), amount: num(l.amount) }))
+    .filter((l) => l.name && l.amount > 0)
+    .map((l) => ({ ...l, ...classifyTender(l.name, rules) }));
+  return tenders.length ? { revenue: num(revenue), tenders } : null;
 }
 
-function one(json: Record<string, unknown>, alone: boolean): SalesReading {
+function one(json: Record<string, unknown>, alone: boolean, rules: TenderRules): SalesReading {
   const date = typeof json.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(json.date) ? json.date : "";
   const channel = (CHANNELS as readonly string[]).includes(String(json.channel)) ? (json.channel as Channel) : "store";
   let gross = num(json.gross);
@@ -58,12 +63,20 @@ function one(json: Record<string, unknown>, alone: boolean): SalesReading {
   // Feedback 2026-11-25 (YUNA: "Yuna Breakfast Homa", "Breakfast Coupon", "FB Credit Homa" were not counted): sales paid
   // by coupon or on a hotel's credit are sales too. When the payment lines of a whole report add up to more than the
   // sales read, the payments win, marked to check. Only for an entry that is the whole report of its day.
-  // A POS that splits revenue from non-revenue (YUNA, feedback 2026-11-28): the sales are the printed revenue total plus
-  // the non-revenue lines that are billed (hotel credit, coupons), added up here — the AI's own sum of a long report was
-  // off on 9 of 31 reports. Given-away lines (welfare, marketing) stay out. A different figure from the AI is marked.
-  const split = alone ? splitTotal(json) : null;
-  if (split !== null) {
-    if (Math.abs(split - gross) > 1 && !unclear.includes("gross")) unclear.push("gross");
+  // A POS that splits revenue from non-revenue (YUNA, feedback 2026-11-28 / 29): the sales are the printed revenue total
+  // plus the non-revenue lines that are sales (hotel credit, coupons — lib/sales-tenders), added up here: the AI's own
+  // sum of a long report was off on 9 of 31 real reports. Given-away lines (welfare, marketing) stay out; a line no rule
+  // knows stays out too and marks the sales to check.
+  const parts = alone ? splitParts(json, rules) : null;
+  const split = parts ? tenderGross(parts.revenue, parts.tenders) : null;
+  if (parts && split !== null) {
+    // The sales (and the VAT inside them) come from printed numbers, so the AI's doubt about its own sum, VAT and
+    // payment list is dropped (24 of 31 real reports were marked for nothing); only a line no rule knows marks the sales
+    for (const k of ["gross", "vat", "payments"]) {
+      const at = unclear.indexOf(k);
+      if (at >= 0) unclear.splice(at, 1);
+    }
+    if (parts.tenders.some((t) => !t.sure)) unclear.push("gross");
     gross = split;
   }
   const paid = alone && split === null ? paidTotal(json) : 0;
@@ -90,6 +103,7 @@ function one(json: Record<string, unknown>, alone: boolean): SalesReading {
     exempt,
     confidence: json.confidence === "high" || json.confidence === "low" ? json.confidence : "medium",
     unclear,
+    ...(parts ? { revenue: parts.revenue, tenders: parts.tenders } : {}),
   };
 }
 
@@ -97,14 +111,15 @@ function one(json: Record<string, unknown>, alone: boolean): SalesReading {
  * The reply as entries. Accepts {"entries": [...]} and, from older prompts, one flat entry. Lines of the same day and
  * channel are added up (e.g. GrabFood and GrabMart); empty lines are dropped.
  */
-export function parseSalesReply(json: Record<string, unknown>): { notReport: true } | { notReport: false; readings: SalesReading[] } {
+export function parseSalesReply(json: Record<string, unknown>, rules: TenderRules = NO_RULES): { notReport: true } | { notReport: false; readings: SalesReading[] } {
   if (json.notReport === true) return { notReport: true };
   const raw = (Array.isArray(json.entries) ? (json.entries as Record<string, unknown>[]) : [json]).slice(0, MAX_ENTRIES).filter((x) => x && typeof x === "object");
   const perDay = new Map<unknown, number>();
   for (const x of raw) perDay.set(x.date, (perDay.get(x.date) ?? 0) + 1);
   const out: SalesReading[] = [];
-  for (const r of raw.map((x) => one(x, perDay.get(x.date) === 1))) {
-    if (!r.gross) continue;
+  for (const r of raw.map((x) => one(x, perDay.get(x.date) === 1, rules))) {
+    // (a split report with nothing counted yet is kept: a person may still count one of its lines)
+    if (!r.gross && !r.tenders?.length) continue;
     const same = out.find((x) => x.date === r.date && x.channel === r.channel);
     if (!same) {
       out.push(r);

@@ -4,7 +4,7 @@
 // channel), and they are checked together here — date, channel, sales and VAT editable — then saved in one go.
 // Several reports of one day (breakfast · lunch · dinner) add up; one read twice is caught (lib/sales-slips).
 
-import { Check, FileText, Loader2, TriangleAlert, X } from "lucide-react";
+import { Check, CircleHelp, FileText, Loader2, Minus, TriangleAlert, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -16,7 +16,9 @@ import { DateInput } from "@/components/ui/date-input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { baht, fromSatang, toSatang } from "@/lib/money";
 import { isMonthLocked } from "@/lib/month-lock-store";
-import { CHANNELS, type Channel, type Sale, saleVatOk } from "@/lib/sales";
+import { CHANNELS, type Channel, type Sale, saleVatOk, vatInsideSales } from "@/lib/sales";
+import { type Tender, tenderGross } from "@/lib/sales-tenders";
+import { rememberTenders } from "@/lib/sales-tenders-store";
 import { saveSale } from "@/lib/sales-store";
 import { sameDay, slipElsewhere, type SlipPlan, slipPlan } from "@/lib/sales-slips";
 import { cn } from "@/lib/utils";
@@ -29,11 +31,14 @@ export type ReadPhoto = {
   file: File | null;
   preview: string | null;
   /** What was read, or why not */
-  lines: (SaleDraft & { unclear: string[] })[];
+  lines: ReadLine[];
   error?: string;
 };
 
-type Row = SaleDraft & { key: string; photo: number; unclear: string[]; on: boolean };
+/** One read line; a report that splits revenue from non-revenue also carries its lines to switch (lib/sales-tenders) */
+export type ReadLine = SaleDraft & { unclear: string[]; revenue?: number; tenders?: Tender[] };
+
+type Row = ReadLine & { key: string; photo: number; on: boolean; switched?: string[] };
 
 export function SalesReview({ photos, branchId, existing, onClose }: { photos: ReadPhoto[]; branchId: string; existing: Sale[]; onClose: () => void }) {
   const t = useTranslations();
@@ -42,6 +47,17 @@ export function SalesReview({ photos, branchId, existing, onClose }: { photos: R
   const [rows, setRows] = useState<Row[]>(() => photos.flatMap((p, i) => p.lines.map((l, j) => ({ ...l, key: `${i}-${j}`, photo: i, on: true }))));
   const [busy, setBusy] = useState(false);
   const set = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  // A non-revenue payment line switched into or out of the sales: the sales and the VAT inside follow, and the choice
+  // is remembered for the next report when the lines are saved
+  const flip = (key: string, i: number) =>
+    setRows((rs) =>
+      rs.map((r) => {
+        if (r.key !== key || !r.tenders) return r;
+        const tenders = r.tenders.map((x, j) => (j === i ? { ...x, counted: !x.counted, sure: true } : x));
+        const gross = tenderGross(r.revenue ?? 0, tenders);
+        return { ...r, tenders, gross, vat: vatInsideSales(gross, r.exempt), unclear: tenders.every((x) => x.sure) ? r.unclear.filter((u) => u !== "gross") : r.unclear, switched: [...new Set([...(r.switched ?? []), tenders[i].name])] };
+      }),
+    );
   const asLine = (r: Row, id: string): Sale => ({ ...r, id, branchId: branch, photoPath: null, source: "photo" });
   // Each picked line in order, next to what is already in and the lines before it: add / same / replace
   const plans = useMemo(() => {
@@ -79,6 +95,7 @@ export function SalesReview({ photos, branchId, existing, onClose }: { photos: R
     let saved = 0;
     let locked = 0;
     let failed = 0;
+    const choices: { name: string; counted: boolean }[] = [];
     for (const r of picked) {
       const plan = plans.get(r.key);
       const old = plan && (plan.mode === "same" || plan.mode === "replace") && !plan.target.id.startsWith("new-") ? plan.target : null;
@@ -86,12 +103,14 @@ export function SalesReview({ photos, branchId, existing, onClose }: { photos: R
       try {
         await saveSale({ ...draft, id: old?.id }, photos[r.photo].file);
         saved++;
+        for (const x of r.tenders ?? []) if (r.switched?.includes(x.name)) choices.push({ name: x.name, counted: x.counted });
         setRows((rs) => rs.filter((x) => x.key !== r.key));
       } catch (e) {
         if (isMonthLocked(e)) locked++;
         else failed++;
       }
     }
+    void rememberTenders(choices);
     setBusy(false);
     if (saved) toast.success(t("sales.batch.saved", { count: saved }));
     if (locked) toast.error(t("sales.batch.locked", { count: locked }));
@@ -176,6 +195,39 @@ export function SalesReview({ photos, branchId, existing, onClose }: { photos: R
                               <MoneyInput className={cn("h-10", un.has("vat") && "ring-2 ring-warn")} value={r.vat} onChange={(v) => set(r.key, { vat: Number(v) || 0 })} />
                             </label>
                           </div>
+                          {!!r.tenders?.length && (
+                            <div className="grid gap-1.5 rounded-xl bg-muted/50 p-2.5">
+                              <p className="text-xs leading-snug text-muted-foreground">{t("sales.tenders.title")}</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {r.tenders.map((x, i) => (
+                                  <button
+                                    key={`${x.name}-${i}`}
+                                    type="button"
+                                    onClick={() => flip(r.key, i)}
+                                    aria-pressed={x.counted}
+                                    title={x.counted ? t("sales.tenders.in") : t("sales.tenders.out")}
+                                    className={cn(
+                                      "press inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-left text-xs font-medium ring-1",
+                                      x.counted ? "bg-brand-soft text-brand ring-brand/30" : "bg-card text-muted-foreground ring-border",
+                                      !x.sure && "ring-2 ring-warn",
+                                    )}
+                                  >
+                                    {!x.sure ? <CircleHelp className="size-3.5 flex-none text-warn" aria-hidden /> : x.counted ? <Check className="size-3.5 flex-none" strokeWidth={3} aria-hidden /> : <Minus className="size-3.5 flex-none" aria-hidden />}
+                                    <span className={cn("break-words", !x.counted && x.sure && "line-through decoration-muted-foreground/50")}>{x.name}</span>
+                                    <span className="tabular-nums">{baht(x.amount)}</span>
+                                  </button>
+                                ))}
+                              </div>
+                              <p className="text-xs leading-snug text-muted-foreground tabular-nums">
+                                {t("sales.tenders.sum", {
+                                  revenue: baht(r.revenue ?? 0),
+                                  added: baht(fromSatang(r.tenders.reduce((a, x) => (x.counted ? a + toSatang(x.amount) : a), 0))),
+                                  left: baht(fromSatang(r.tenders.reduce((a, x) => (x.counted ? a : a + toSatang(x.amount)), 0))),
+                                })}
+                              </p>
+                              {r.tenders.some((x) => !x.sure) && <p className="text-xs font-medium text-warn">{t("sales.tenders.unsure")}</p>}
+                            </div>
+                          )}
                           {(dup || elsewhere || r.unclear.length > 0 || !saleVatOk(r)) && (
                             <p className={cn("flex items-start gap-1.5 text-xs", dup || elsewhere || !saleVatOk(r) ? "text-bad" : "text-warn")}>
                               <TriangleAlert className="mt-0.5 size-3.5 flex-none" aria-hidden />

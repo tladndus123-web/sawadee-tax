@@ -1,4 +1,4 @@
-import { Bell, Bot, CalendarClock, ChefHat, FileSpreadsheet, FileText, KeyRound, MessageCircle, Shapes, Smartphone, Store, Tag, Trash2, UserPlus } from "lucide-react";
+import { Bell, Bot, CalendarClock, ChefHat, Coins, FileSpreadsheet, FileText, KeyRound, MessageCircle, Shapes, Smartphone, Store, Tag, Trash2, UserPlus } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { FormSettings } from "@/components/settings/FormSettings";
 import { ExcelFormatCard } from "@/components/settings/ExcelFormatCard";
@@ -16,6 +16,7 @@ import { InstallCard } from "@/components/settings/InstallCard";
 import { PasskeyCard } from "@/components/settings/PasskeyCard";
 import { PushCard } from "@/components/settings/PushCard";
 import { TrashCard } from "@/components/settings/TrashCard";
+import { TenderCard } from "@/components/settings/TenderCard";
 import { FoldAllButton, SettingsFold, SettingsGroup } from "@/components/settings/SettingsFold";
 import type { Locale } from "@/i18n/routing";
 
@@ -57,6 +58,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
           {/* Restaurant extras, off until switched on (owner 2026-11-18) */}
           <SettingsFold icon={<ChefHat className="text-brand" />} title={t("food.title")}>
             <FoodFeaturesCard />
+          </SettingsFold>
+          {/* Which non-revenue payment names of a closing report are sales (customer feedback 2026-11-29); admins only */}
+          <SettingsFold icon={<Coins className="text-brand" />} title={t("tenderSet.title")}>
+            <TenderCard />
           </SettingsFold>
           {/* Deleted sales / cash lines / contracts, to put back (owner 2026-11-22); admins only — the card hides its row from staff */}
           <SettingsFold icon={<Trash2 className="text-brand" />} title={t("kept.title")}>

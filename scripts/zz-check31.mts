@@ -17,10 +17,13 @@ for (const x of t) {
   let f = await db.storage.from("documents").download(r.photo_path);
   for (let i = 0; i < 4 && !f.data; i++) { await new Promise((ok) => setTimeout(ok, 3000)); f = await db.storage.from("documents").download(r.photo_path); }
   if (!f.data) { console.log(`${x.date} ${x.id.slice(0, 8)} photo did not open (${f.error?.message})`); continue; }
-  const out = await readSalesReport(Buffer.from(await f.data.arrayBuffer()), "image/jpeg");
+  const out = await readSalesReport(Buffer.from(await f.data.arrayBuffer()), "image/jpeg", undefined, 1, { count: ["Homa"], skip: [] });
   if (!out.ok) console.log(`   reading failed: ${out.code} ${out.detail ?? ""}`);
   const got = out.ok ? out.readings.reduce((a, y) => a + y.gross, 0) : NaN;
   const s = Math.abs(Number(r.gross) - right) < 0.02, g = Math.abs(got - right) < 0.02;
+  const unsure = out.ok ? out.readings.flatMap((y) => (y.tenders ?? []).filter((t) => !t.sure).map((t) => t.name)) : [];
+  const flagged = out.ok && out.readings.some((y) => y.unclear.includes("gross"));
+  if (unsure.length || flagged) console.log(`   marked to check${unsure.length ? ": unknown " + unsure.join(", ") : ""}`);
   savedOk += +s; readOk += +g;
   console.log(`${x.date} ${x.id.slice(0, 8)} right ฿${right} · saved ฿${r.gross} ${s ? "✓" : "✗"} · new reading ฿${got} ${g ? "✓" : "✗"}`);
 }

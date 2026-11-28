@@ -4,6 +4,7 @@
 import { endIfExpired } from "@/lib/auth/session-guard";
 import { IMAGE_TYPES, type ImageType, MAX_IMAGE_BYTES, type SourceType } from "@/lib/extract-server";
 import { readSalesReport } from "@/lib/extract-sales";
+import { readTenderRules } from "@/lib/sales-tenders";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -43,7 +44,9 @@ export async function POST(req: Request) {
 
   try {
     const batch = Math.max(0, Math.min(99, Number(form?.get("batch")) || 0));
-    const out = await readSalesReport(Buffer.from(await file.arrayBuffer()), (pdf ? "application/pdf" : file.type) as SourceType, req.signal, batch);
+    // The company's own words for which non-revenue payment lines are sales (settings, lib/sales-tenders)
+    const { data: settings } = await supabase.from("company_settings").select("extras").eq("id", 1).maybeSingle();
+    const out = await readSalesReport(Buffer.from(await file.arrayBuffer()), (pdf ? "application/pdf" : file.type) as SourceType, req.signal, batch, readTenderRules(settings?.extras));
     if (out.ok) return Response.json({ readings: out.readings });
     if (out.detail) console.error(`extract-sales: ${out.code}`, out.detail);
     return Response.json({ error: out.code }, { status: out.status });

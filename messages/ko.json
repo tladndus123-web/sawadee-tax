@@ -1146,7 +1146,14 @@
       "todo": "이렇게 해 보세요",
       "note": "AI가 매출·비용 숫자만 보고 쓴 내용이에요. 예상치는 참고용이에요."
     },
-    "elsewhere": "같은 정산표가 {date}에 이미 있어요. 날짜의 일·월이 바뀌어 읽혔을 수 있어요. 날짜를 확인하거나 이 줄을 빼 주세요."
+    "elsewhere": "같은 정산표가 {date}에 이미 있어요. 날짜의 일·월이 바뀌어 읽혔을 수 있어요. 날짜를 확인하거나 이 줄을 빼 주세요.",
+    "tenders": {
+      "title": "비매출 결제 — 눌러서 매출에 넣거나 뺄 수 있어요. 고른 것은 다음 리포트부터 기억해요.",
+      "in": "매출에 넣음",
+      "out": "매출에서 뺌",
+      "sum": "매출 결제 {revenue} + 넣은 항목 {added} · 뺀 항목 {left}",
+      "unsure": "처음 보는 이름이 있어요. 매출이면 눌러서 넣어 주세요."
+    }
   },
   "pos": {
     "button": "POS 엑셀",
@@ -3384,6 +3391,26 @@
     "restored": "복원했어요.",
     "locked": "마감한 달이라 복원할 수 없어요. 마감을 먼저 풀어 주세요.",
     "exists": "같은 날 같은 기록이 이미 들어와 있어서 복원할 수 없어요.",
+    "failed": "하지 못했어요. 잠시 후 다시 해 주세요."
+  },
+  "tenderSet": {
+    "title": "매출 리포트 비매출 결제",
+    "sub": "POS 마감 리포트의 '비매출(Non-Revenue)' 결제 중 어떤 이름을 매출로 넣을지 정해요. 호텔 청구·쿠폰은 매출이고, 직원 복리후생·마케팅 무료 제공은 매출이 아니에요.",
+    "loading": "불러오는 중",
+    "count": "{count}개",
+    "countTitle": "매출에 넣는 이름",
+    "skipTitle": "매출에서 빼는 이름",
+    "none": "없음",
+    "remove": "{name} 지우기",
+    "addTitle": "이름 추가 (이름의 일부만 써도 돼요)",
+    "placeholder": "예: Homa",
+    "addCount": "매출에 넣기",
+    "addSkip": "매출에서 빼기",
+    "nowCounted": "지금은 매출에 넣고 있어요.",
+    "nowSkipped": "지금은 매출에서 빼고 있어요.",
+    "nowUnknown": "아직 정해지지 않은 이름이에요. 리포트에 나오면 빼 두고 확인을 부탁해요.",
+    "builtIn": "따로 넣지 않아도 Coupon · Voucher · Credit · Room · City Ledger는 매출에 넣고, Welfare · Marketing · Staff · Complimentary · Entertain은 뺍니다. 여기 넣은 이름이 먼저예요.",
+    "saved": "저장했어요.",
     "failed": "하지 못했어요. 잠시 후 다시 해 주세요."
   }
 }

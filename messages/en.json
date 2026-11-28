@@ -1146,7 +1146,14 @@
       "todo": "Try this",
       "note": "Written by the AI from the sales and cost figures only. Estimates are a guide."
     },
-    "elsewhere": "The same report is already in on {date}. The day and month may have been read swapped. Check the date or leave this line out."
+    "elsewhere": "The same report is already in on {date}. The day and month may have been read swapped. Check the date or leave this line out.",
+    "tenders": {
+      "title": "Non-revenue payments — tap one to count it as sales or leave it out. Your choice is remembered for the next report.",
+      "in": "Counted as sales",
+      "out": "Left out of sales",
+      "sum": "Revenue payments {revenue} + counted {added} · left out {left}",
+      "unsure": "There is a name the app has not seen before. If it is sales, tap it to count it."
+    }
   },
   "pos": {
     "button": "POS Excel",
@@ -3384,6 +3391,26 @@
     "restored": "Restored.",
     "locked": "That month is closed, so this cannot be restored. Reopen the month first.",
     "exists": "The same record for that day is already in, so this cannot be restored.",
+    "failed": "That did not work. Please try again in a moment."
+  },
+  "tenderSet": {
+    "title": "Non-revenue payments in sales reports",
+    "sub": "Choose which names under “Non-Revenue” on a POS closing report count as sales. Hotel charges and coupons are sales; staff welfare and marketing giveaways are not.",
+    "loading": "Loading",
+    "count": "{count}",
+    "countTitle": "Names counted as sales",
+    "skipTitle": "Names left out of sales",
+    "none": "None",
+    "remove": "Remove {name}",
+    "addTitle": "Add a name (part of the name is enough)",
+    "placeholder": "e.g. Homa",
+    "addCount": "Count as sales",
+    "addSkip": "Leave out of sales",
+    "nowCounted": "Counted as sales right now.",
+    "nowSkipped": "Left out of sales right now.",
+    "nowUnknown": "Not decided yet. When it shows up on a report it is left out and marked to check.",
+    "builtIn": "Without adding anything, Coupon · Voucher · Credit · Room · City Ledger count as sales, and Welfare · Marketing · Staff · Complimentary · Entertain do not. Names added here come first.",
+    "saved": "Saved.",
     "failed": "That did not work. Please try again in a moment."
   }
 }

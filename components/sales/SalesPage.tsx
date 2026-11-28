@@ -35,7 +35,7 @@ import { SettlementImport } from "./SettlementImport";
 import { useFoodFeatures } from "@/lib/food-features-store";
 import { type SaleDraft, SaleSheet } from "./SaleSheet";
 import { groupSlips, type SlipGroup } from "@/lib/sales-slips";
-import { type ReadPhoto, SalesReview } from "./SalesReview";
+import { type ReadLine, type ReadPhoto, SalesReview } from "./SalesReview";
 import { useChannelLabel } from "./channel-name";
 import { CostCard } from "./CostCard";
 import { SaleCalendar } from "./SaleCalendar";
@@ -138,7 +138,7 @@ export function SalesPage() {
       // 3 or more picked together → the stronger model (server decides, lib/extract-server readingFor)
       body.append("batch", String(batch));
       const res = await fetch("/api/extract-sales", { method: "POST", body });
-      const json = (await res.json().catch(() => ({}))) as { readings?: (SaleDraft & { unclear: string[] })[]; error?: string };
+      const json = (await res.json().catch(() => ({}))) as { readings?: ReadLine[]; error?: string };
       const preview = pdf ? null : URL.createObjectURL(prepared);
       if (!res.ok || !json.readings?.length) {
         const error = json.error === "notReport" ? t("sales.notReport") : json.error === "rate" ? t("app.rateLimited") : t("sales.readFail");
@@ -174,7 +174,8 @@ export function SalesPage() {
       out.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
       return;
     }
-    if (out.length === 1 && out[0].lines.length === 1) {
+    // One plain line opens the sheet; a report with non-revenue lines to switch is checked in the review dialog
+    if (out.length === 1 && out[0].lines.length === 1 && !out[0].lines[0].tenders?.length) {
       const { unclear, ...draft } = out[0].lines[0];
       setOpen({ draft, photo: out[0].file, preview: out[0].preview, unclear });
       return;
