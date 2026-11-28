@@ -70,3 +70,36 @@ describe("sales paid by coupon or on credit (feedback 2026-11-25)", () => {
     expect(r.map((x) => x.gross)).toEqual([9000, 3000]);
   });
 });
+
+describe("food given away is not a sale (feedback 2026-11-28)", () => {
+  const pay = (...a: [string, number][]) => a.map(([name, amount]) => ({ name, amount }));
+  it("leaves staff welfare and marketing out of the payment check", () => {
+    // YUNA, 2026-11-07 breakfast: revenue 1,046.50 + hotel 9,240.11 + coupon 880.01 = 11,166.62; welfare 220 is not sales
+    const [a] = readings({ entries: [{ date: "2026-11-07", channel: "store", gross: 11166.62, vat: 730.53, payments: pay(["Cash", 1046.5], ["Yuna Breakfast Homa", 9240.11], ["Breakfast Coupon", 880.01], ["Welfare (สวัสดิการ)", 220]) }] });
+    expect([a.gross, a.unclear]).toEqual([11166.62, []]);
+    const [b] = readings({ entries: [{ date: "2026-11-24", channel: "store", gross: 9149.57, vat: 598.57, payments: pay(["QR Code", 7052.37], ["Marketing (การตลาด)", 1230.5], ["FB Credit Homa", 2097.2], ["Welfare (สวัสดิการ)", 267.5]) }] });
+    expect(b.gross).toBe(9149.57);
+  });
+  it("still adds hotel credit the sales read left out, without the welfare beside it", () => {
+    const [r] = readings({ entries: [{ date: "2026-11-24", channel: "store", gross: 7052.37, vat: 461.37, payments: pay(["Cash", 7052.37], ["FB Credit Homa", 2097.2], ["Welfare (สวัสดิการ)", 267.5]) }] });
+    expect(r.gross).toBe(9149.57);
+  });
+});
+
+describe("a report that splits revenue from non-revenue (feedback 2026-11-28)", () => {
+  const nr = (...a: [string, number][]) => a.map(([name, amount]) => ({ name, amount }));
+  it("adds the printed revenue total and the hotel / coupon lines itself, without welfare or marketing", () => {
+    // 2026-11-24 dinner: Total Revenue Payment 7,052.37 + FB Credit Homa 2,097.20 = 9,149.57 (Marketing 1,230.50, Welfare 267.50 out)
+    const [r] = readings({ entries: [{ date: "2026-11-24", channel: "store", gross: 9382.37, vat: 461.37, revenueTotal: 7052.37, nonRevenue: nr(["Marketing (การตลาด)", 1230.5], ["FB Credit Homa", 2097.2], ["Welfare (สวัสดิการ)", 267.5]) }] });
+    expect(r.gross).toBe(9149.57);
+    expect(r.vat).toBe(598.57);
+    expect(r.unclear).toContain("gross");
+    // A breakfast with no revenue at all: the hotel and the coupons are the sales
+    const [b] = readings({ entries: [{ date: "2026-11-24", channel: "store", gross: 0, vat: 0, revenueTotal: 0, nonRevenue: nr(["Breakfast Coupon", 440], ["Welfare (สวัสดิการ)", 220], ["Yuna Breakfast Homa", 9900.12]) }] });
+    expect(b.gross).toBe(10340.12);
+  });
+  it("marks nothing when the AI's own figure was right", () => {
+    const [r] = readings({ entries: [{ date: "2026-11-07", channel: "store", gross: 11166.62, vat: 730.53, revenueTotal: 1046.5, nonRevenue: nr(["Yuna Breakfast Homa", 9240.11], ["Breakfast Coupon", 880.01], ["Welfare (สวัสดิการ)", 220]) }] });
+    expect([r.gross, r.vat, r.unclear]).toEqual([11166.62, 730.53, []]);
+  });
+});

@@ -10,14 +10,15 @@ export type { SalesReading };
 const PROMPT = `You are a bookkeeping assistant for a shop in Thailand. The attached file is a sales summary: usually a POS closing report (Z report / X report / สรุปยอดขาย / ปิดยอด / Daily Sales Report) of one day, or a delivery app summary (Grab Merchant, LINE MAN Wongnai, foodpanda, ShopeeFood, Robinhood) of one or more days.
 
 Reply with ONLY one JSON object, no prose:
-{"notReport": false, "entries": [{"date": "YYYY-MM-DD", "channel": "store" | "grab" | "lineman" | "foodpanda" | "shopee" | "robinhood" | "other", "docFrom": "", "docTo": "", "bills": 0, "gross": 0, "vat": 0, "exempt": 0, "payments": [{"name": "", "amount": 0}], "confidence": "high" | "medium" | "low", "unclear": []}]}
+{"notReport": false, "entries": [{"date": "YYYY-MM-DD", "channel": "store" | "grab" | "lineman" | "foodpanda" | "shopee" | "robinhood" | "other", "docFrom": "", "docTo": "", "bills": 0, "gross": 0, "vat": 0, "exempt": 0, "payments": [{"name": "", "amount": 0}], "revenueTotal": null, "nonRevenue": [{"name": "", "amount": 0}], "confidence": "high" | "medium" | "low", "unclear": []}]}
 
 Rules:
 - One entry per business day and sales channel. Never count the same money twice.
 - If a POS report breaks its sales down by delivery app (e.g. Grab / LINE MAN / foodpanda lines, or order types named after the apps), give one entry per app, and the "store" entry as the shop's own sales only (the total minus those app lines). With no such breakdown, give one "store" entry for the total.
 - Payment methods (cash / เงินสด, card / บัตร, QR, PromptPay, transfer) are NOT channels: never split by them.
-- Every way of paying is a sale. Coupons and vouchers (e.g. "Breakfast Coupon"), charges to a hotel room or to a hotel, company or house account, city ledger, and credit given to a partner (e.g. "FB Credit …", lines named after a hotel or a company) are sales paid later or in advance: they are part of gross. Never leave them out and never take them off the total as if they were discounts.
-- payments: every payment line the report prints for this entry, with its name as printed and its amount (cash, card, QR, coupons, credit, room charge …). Only when this entry is the whole report (no delivery-app lines split off from it); otherwise []. gross is never smaller than their sum: if the printed net sales leaves some of them out, use the sum and put "gross" in unclear.
+- Sales billed to someone else are sales: coupons and vouchers (e.g. "Breakfast Coupon"), charges to a hotel room or to a hotel or company account, city ledger, and credit given to a partner (e.g. "FB Credit …", lines named after a hotel such as "Yuna Breakfast Homa"). They are part of gross even when the report lists them under "Non-Revenue": never leave them out and never take them off the total as if they were discounts.
+- Food given away is NOT a sale: staff meals / welfare (สวัสดิการ, Welfare, Staff), marketing or promotion giveaways (การตลาด, Marketing), complimentary / entertainment / tasting / waste. Leave them out of gross, even when the report lists them as payments.
+- payments: the payment lines of this entry that are sales (cash, card, QR, coupons, hotel / partner credit, room charge …), each with its name as printed and its amount — never the given-away ones above. Only when this entry is the whole report (no delivery-app lines split off from it); otherwise []. gross is never smaller than their sum: if the printed total leaves some of them out, use the sum and put "gross" in unclear.
 - A summary covering several days with a line per day: one entry per day. At most 31 entries.
 - date: the business day the sales belong to. Gregorian; a Buddhist Era year (e.g. 2569) minus 543. Thai dates are day/month/year.
 - channel: "store" for the shop's own POS sales; the delivery app's name otherwise.
@@ -26,7 +27,8 @@ Rules:
 - exempt: sales without VAT (ยกเว้นภาษี / Non-VAT) if printed, else 0.
 - docFrom / docTo: first and last receipt (abbreviated tax invoice) numbers of the day if printed (e.g. "ABB2609-0001"), else "".
 - bills: number of receipts / bills / orders if printed, else 0.
-- Numbers: plain numbers, no commas.
+- revenueTotal / nonRevenue: when the report splits "Revenue" from "Non-Revenue" (e.g. "Total Revenue Payment" and "Non Revenue Payment" with lines under it), copy the printed numbers only, adding nothing up: revenueTotal = the printed total of revenue payments (else the revenue "Total Sales"), nonRevenue = every line printed under Non Revenue Payment, each with its name as printed and its amount — all of them, the given-away ones too (the app sorts them). Otherwise revenueTotal null and nonRevenue []. Only when this entry is the whole report.
+- Numbers: plain numbers, no commas, copied exactly as printed.
 - unclear: field names you are unsure about.
 - If the file is not a sales summary, reply {"notReport": true}.`;
 

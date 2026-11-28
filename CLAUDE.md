@@ -368,8 +368,13 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   "FB Credit Homa" were missing): the closing-report prompt (`lib/extract-sales.ts`) says every way of paying —
   coupons, room / hotel / company charges, partner credit — is part of gross, and asks for the report's payment lines
   (`payments`). `parseSalesReply` (lib/sales-reading) raises gross to the payment total when that is bigger (only for an
-  entry that is its day's whole report), works VAT out again and marks both to check. Reports already saved are not
-  changed: re-read or fixed by hand on the sales screen.
+  entry that is its day's whole report), works VAT out again and marks both to check.
+  **2026-11-28 correction:** YUNA's POS ("End Drawer Report") splits Revenue from Non-Revenue; under Non Revenue Payment
+  it lists billed lines (FB Credit Homa, Breakfast Coupon, Yuna Breakfast Homa — sales) and given-away ones (Welfare
+  สวัสดิการ, Marketing การตลาด — not sales). The saved lines were already right; a 2026-11-28 raise that added welfare was
+  undone the same day (scripts/fix-coupon-sales-undo.mts). Now the AI copies `revenueTotal` + every `nonRevenue` line and
+  the code adds them (`splitTotal`, leaving `GIVEN_AWAY` names out; VAT 7/107 inside) — the AI's own sum was off on 9 of
+  31 real reports, the code's sum on 0. Check script on live photos: scripts/zz-check31.mts (read only).
 - **삭제한 기록** (2026-11-22, owner after the three-view check): a deleted sales line, cash-box line or contract is
   kept whole in `trash` (`…005200_trash.sql`: trigger `keep_deleted` on the three tables, so LINE / service-role deletes
   are kept too; who + when; admins read, nobody writes by hand) and put back with `restore_trash(id)` from 설정 → 삭제한

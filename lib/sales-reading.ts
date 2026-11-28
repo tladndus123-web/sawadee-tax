@@ -23,10 +23,30 @@ export const MAX_ENTRIES = 31;
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v * 100) / 100) : Math.max(0, Number(String(v ?? "").replace(/,/g, "")) || 0));
 
-/** The sum of the payment lines the AI listed for one entry (cash, card, coupons, hotel credit …), 0 when none */
+/**
+ * Food given away, not sold (feedback 2026-11-28: YUNA's POS lists "Welfare (สวัสดิการ)" and "Marketing (การตลาด)" as
+ * non-revenue payments beside the hotel's coupons and credit): never counted, whatever the AI said.
+ */
+export const GIVEN_AWAY = /welfare|สวัสดิการ|staff|พนักงาน|marketing|การตลาด|promot|complimentary|comp|entertain|ฟรี|free|tasting|ชิม|waste|ทิ้ง|เสีย/i;
+
+/** The sum of the sold payment lines the AI listed for one entry (cash, card, coupons, hotel credit …), 0 when none */
 function paidTotal(json: Record<string, unknown>): number {
   const lines = Array.isArray(json.payments) ? (json.payments as unknown[]) : [];
-  return fromSatang(lines.reduce<number>((a, p) => a + (p && typeof p === "object" ? toSatang(num((p as Record<string, unknown>).amount)) : 0), 0));
+  return fromSatang(
+    lines.reduce<number>((a, p) => {
+      if (!p || typeof p !== "object") return a;
+      const line = p as Record<string, unknown>;
+      return GIVEN_AWAY.test(String(line.name ?? "")) ? a : a + toSatang(num(line.amount));
+    }, 0),
+  );
+}
+
+/** Printed revenue total + the billed non-revenue lines, or null when the report does not split them */
+function splitTotal(json: Record<string, unknown>): number | null {
+  const lines = Array.isArray(json.nonRevenue) ? (json.nonRevenue as unknown[]).filter((p): p is Record<string, unknown> => !!p && typeof p === "object") : [];
+  const revenue = json.revenueTotal;
+  if (!lines.length || revenue === null || revenue === undefined || revenue === "") return null;
+  return fromSatang(lines.reduce<number>((a, l) => (GIVEN_AWAY.test(String(l.name ?? "")) ? a : a + toSatang(num(l.amount))), toSatang(num(revenue))));
 }
 
 function one(json: Record<string, unknown>, alone: boolean): SalesReading {
@@ -38,17 +58,26 @@ function one(json: Record<string, unknown>, alone: boolean): SalesReading {
   // Feedback 2026-11-25 (YUNA: "Yuna Breakfast Homa", "Breakfast Coupon", "FB Credit Homa" were not counted): sales paid
   // by coupon or on a hotel's credit are sales too. When the payment lines of a whole report add up to more than the
   // sales read, the payments win, marked to check. Only for an entry that is the whole report of its day.
-  const paid = alone ? paidTotal(json) : 0;
-  const raised = paid > gross + 1;
+  // A POS that splits revenue from non-revenue (YUNA, feedback 2026-11-28): the sales are the printed revenue total plus
+  // the non-revenue lines that are billed (hotel credit, coupons), added up here — the AI's own sum of a long report was
+  // off on 9 of 31 reports. Given-away lines (welfare, marketing) stay out. A different figure from the AI is marked.
+  const split = alone ? splitTotal(json) : null;
+  if (split !== null) {
+    if (Math.abs(split - gross) > 1 && !unclear.includes("gross")) unclear.push("gross");
+    gross = split;
+  }
+  const paid = alone && split === null ? paidTotal(json) : 0;
+  const raised = split === null && paid > gross + 1;
   if (raised) {
     gross = paid;
     if (!unclear.includes("gross")) unclear.push("gross");
   }
   // No VAT printed for this line (e.g. a delivery app's part of a Z report): 7 % inside the sales, to check
-  // (a VAT printed for the smaller figure does not cover the raised one: worked out again, to check)
-  const vatGiven = !raised && json.vat !== null && json.vat !== undefined && json.vat !== "";
+  // (a VAT printed for the smaller figure does not cover the raised one: worked out again, to check). A split report's
+  // printed VAT covers its revenue part only: 7 % inside the whole, from printed figures, so not marked.
+  const vatGiven = split === null && !raised && json.vat !== null && json.vat !== undefined && json.vat !== "";
   const vat = vatGiven ? num(json.vat) : vatInsideSales(gross, exempt);
-  if (!vatGiven && !unclear.includes("vat")) unclear.push("vat");
+  if (!vatGiven && split === null && !unclear.includes("vat")) unclear.push("vat");
   if (!date && !unclear.includes("date")) unclear.push("date");
   return {
     date,
