@@ -375,6 +375,12 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   undone the same day (scripts/fix-coupon-sales-undo.mts). Now the AI copies `revenueTotal` + every `nonRevenue` line and
   the code adds them (`splitTotal`, leaving `GIVEN_AWAY` names out; VAT 7/107 inside) — the AI's own sum was off on 9 of
   31 real reports, the code's sum on 0. Check script on live photos: scripts/zz-check31.mts (read only).
+- **Nightly sales-upload card** (2026-11-28, owner: "매출 업로드되면 라인으로 알림 … 하루 한 번 묶어서", and "매일 저녁 열시에
+  오는 거 꺼" — that was the Grok Bot "오늘 정리" routine via send_line_to_owner; the month-end report on the 1st stays):
+  second Vercel cron `0 15 * * *` (22:00 Bangkok) → `/api/cron/sales-uploads`: sales lines saved in the last 24 hours, one
+  card per branch (`uploadCards` in lib/sales-uploads: each sales day with its number of reports and sales incl. VAT, the
+  branch total, link to /sales), to `fullAdmins` with LINE; nothing on a day without uploads. `lineToOwner` refuses the
+  wrap-up (`nightlyWrapUp`: its title in 4 languages, or any agent card 21:00–24:00 Bangkok) and tells Grok Bot why.
 - **삭제한 기록** (2026-11-22, owner after the three-view check): a deleted sales line, cash-box line or contract is
   kept whole in `trash` (`…005200_trash.sql`: trigger `keep_deleted` on the three tables, so LINE / service-role deletes
   are kept too; who + when; admins read, nobody writes by hand) and put back with `restore_trash(id)` from 설정 → 삭제한

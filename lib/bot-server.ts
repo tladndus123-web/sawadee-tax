@@ -3,6 +3,7 @@
 // ones it put there. Nothing else — no documents changed, no payments, no messages sent. The whole company (an owner
 // made the key). Amounts in baht.
 
+import { nightlyWrapUp } from "./sales-uploads";
 import { isUnpaid } from "./archive";
 import { booksContext, calendarContext } from "./assistant-server";
 import { hashKey, keyFromHeader } from "./bot-keys";
@@ -228,6 +229,9 @@ export function lineCardText(title: unknown, lines: unknown, appUrl: string): { 
  * cards (owner 2026-11-15: "대시보드에 왜 grok이 있는지" — the agent's name is not shown on the card) */
 export async function lineToOwner(admin: Admin, who: { id: string; createdBy: string | null }, a: Record<string, unknown>, appUrl: string) {
   if (!who.createdBy) return { sent: false, reason: "This connection has no owner." };
+  // The nightly wrap-up is off (owner 2026-11-28); the app sends its own sales-upload card at 22:00 Bangkok
+  if (nightlyWrapUp(a.title, new Date()))
+    return { sent: false, reason: "The owner turned off the nightly LINE wrap-up (2026-11-28): the app now sends one sales-upload card itself at 22:00 Bangkok. Do not send wrap-ups or anything between 21:00 and 24:00 Bangkok; please remove the nightly wrap-up routine." };
   const { data: m } = await admin.from("members").select("line_user_id, owner, disabled_at").eq("user_id", who.createdBy).maybeSingle();
   if (!m?.owner || m.disabled_at) return { sent: false, reason: "The connecting owner is no longer an owner." };
   if (!m.line_user_id) return { sent: false, reason: "The owner has not linked LINE (Settings → LINE)." };
