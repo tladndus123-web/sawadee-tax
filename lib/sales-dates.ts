@@ -1,0 +1,38 @@
+// The day a read closing report is saved on (owner 2026-11-29, after four reports of 02 / 04 / 05 / 06 November were
+// saved in February, April, May and June — the day and month read the wrong way round):
+//   - the company chooses the basis in settings (company_settings.extras.salesDate): "report" = the date printed on
+//     the report (default; an old report goes to its old day), "today" = the day it is uploaded;
+//   - with "report", a date outside the books — after today, or more than a month before the first sales day — is not
+//     believed: when its day/month swap falls inside the books, the swap is used and marked; otherwise it is kept and
+//     marked, for a person to check.
+// Pure.
+
+import { swappedDate } from "./sales-slips";
+
+export type DateBasis = "report" | "today";
+
+export const readDateBasis = (extras: unknown): DateBasis =>
+  extras && typeof extras === "object" && !Array.isArray(extras) && (extras as Record<string, unknown>).salesDate === "today" ? "today" : "report";
+
+/** What happened to the date: swapped back, kept though it looks wrong, or set to today by the company's choice */
+export type DateNote = "swapped" | "odd" | "today" | null;
+
+const shift = (d: string, by: number) => new Date(Date.parse(`${d}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
+
+/** How long before the first sales day a report may still be dated (filling in the month before the books began) */
+export const BEFORE_FIRST = 31;
+
+/**
+ * @param read the date the AI read (yyyy-mm-dd, "" when none)
+ * @param today today in Bangkok
+ * @param firstDay the earliest sales day in the books ("" when there are none yet)
+ */
+export function reportDate(read: string, today: string, firstDay: string, basis: DateBasis = "report"): { date: string; note: DateNote } {
+  if (basis === "today") return { date: today, note: read && read !== today ? "today" : null };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(read)) return { date: "", note: null };
+  const from = firstDay ? shift(firstDay, -BEFORE_FIRST) : "";
+  const inBooks = (d: string) => d <= today && (!from || d >= from);
+  if (inBooks(read)) return { date: read, note: null };
+  const swap = swappedDate(read);
+  return swap && inBooks(swap) ? { date: swap, note: "swapped" } : { date: read, note: "odd" };
+}

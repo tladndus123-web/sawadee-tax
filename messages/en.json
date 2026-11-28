@@ -1153,6 +1153,11 @@
       "out": "Left out of sales",
       "sum": "Revenue payments {revenue} + counted {added} · left out {left}",
       "unsure": "There is a name the app has not seen before. If it is sales, tap it to count it."
+    },
+    "dateNote": {
+      "swapped": "The date read, {read}, is outside the books, so day and month were taken as swapped and it was put on {date}. Please check.",
+      "odd": "The date read, {read}, is outside the books. Please check the date.",
+      "today": "Put on the upload day ({date}) as set in settings. Date on the report: {read}"
     }
   },
   "pos": {
@@ -3394,7 +3399,7 @@
     "failed": "That did not work. Please try again in a moment."
   },
   "tenderSet": {
-    "title": "Non-revenue payments in sales reports",
+    "title": "Reading sales reports",
     "sub": "Choose which names under “Non-Revenue” on a POS closing report count as sales. Hotel charges and coupons are sales; staff welfare and marketing giveaways are not.",
     "loading": "Loading",
     "count": "{count}",
@@ -3411,6 +3416,12 @@
     "nowUnknown": "Not decided yet. When it shows up on a report it is left out and marked to check.",
     "builtIn": "Without adding anything, Coupon · Voucher · Credit · Room · City Ledger count as sales, and Welfare · Marketing · Staff · Complimentary · Entertain do not. Names added here come first.",
     "saved": "Saved.",
-    "failed": "That did not work. Please try again in a moment."
+    "failed": "That did not work. Please try again in a moment.",
+    "dateTitle": "Which day sales go on",
+    "dateReport": "The date printed on the report",
+    "dateReportHint": "An old report goes on its old day. (Recommended)",
+    "dateToday": "The upload day (today)",
+    "dateTodayHint": "Goes on the day it is uploaded, whatever the report says.",
+    "wordsTitle": "Non-revenue payment names"
   }
 }

@@ -36,6 +36,8 @@ import { useFoodFeatures } from "@/lib/food-features-store";
 import { type SaleDraft, SaleSheet } from "./SaleSheet";
 import { groupSlips, type SlipGroup } from "@/lib/sales-slips";
 import { type ReadLine, type ReadPhoto, SalesReview } from "./SalesReview";
+import { reportDate } from "@/lib/sales-dates";
+import { loadDateBasis } from "@/lib/sales-tenders-store";
 import { useChannelLabel } from "./channel-name";
 import { CostCard } from "./CostCard";
 import { SaleCalendar } from "./SaleCalendar";
@@ -144,7 +146,16 @@ export function SalesPage() {
         const error = json.error === "notReport" ? t("sales.notReport") : json.error === "rate" ? t("app.rateLimited") : t("sales.readFail");
         return { name: file.name, file: prepared, preview, lines: [], error };
       }
-      const lines = json.readings.map(({ unclear, ...rest }) => ({ ...blank(rest.date || today, branchId), ...rest, source: "photo" as const, unclear: unclear ?? [] }));
+      // The day it is saved on: the report's date unless the company chose the upload day; a date outside the books
+      // (day and month read the wrong way round) is turned back and marked (lib/sales-dates)
+      const basis = await loadDateBasis().catch(() => "report" as const);
+      const firstDay = sales.reduce((a, x) => (!a || x.date < a ? x.date : a), "");
+      const lines = json.readings.map(({ unclear, ...rest }) => {
+        const d = reportDate(rest.date, today, firstDay, basis);
+        const un = (unclear ?? []).filter((u) => !(u === "date" && d.note === "today"));
+        const marked = (d.note === "swapped" || d.note === "odd") && !un.includes("date") ? [...un, "date"] : un;
+        return { ...blank(d.date || today, branchId), ...rest, date: d.date, source: "photo" as const, unclear: marked, ...(d.note ? { dateNote: d.note, readDate: rest.date } : {}) };
+      });
       return { name: file.name, file: prepared, preview, lines };
     } catch {
       return { name: file.name, file: prepared, preview: null, lines: [], error: t("sales.readFail") };
@@ -175,8 +186,9 @@ export function SalesPage() {
       return;
     }
     // One plain line opens the sheet; a report with non-revenue lines to switch is checked in the review dialog
-    if (out.length === 1 && out[0].lines.length === 1 && !out[0].lines[0].tenders?.length) {
-      const { unclear, ...draft } = out[0].lines[0];
+    if (out.length === 1 && out[0].lines.length === 1 && !out[0].lines[0].tenders?.length && !out[0].lines[0].dateNote) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the notes stay out of the saved line
+      const { unclear, revenue, tenders, dateNote, readDate, ...draft } = out[0].lines[0];
       setOpen({ draft, photo: out[0].file, preview: out[0].preview, unclear });
       return;
     }

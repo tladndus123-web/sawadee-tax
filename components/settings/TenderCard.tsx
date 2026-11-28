@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMe } from "@/lib/role-store";
 import { classifyTender, type TenderRules } from "@/lib/sales-tenders";
-import { loadTenderRules, saveTenderRules } from "@/lib/sales-tenders-store";
+import type { DateBasis } from "@/lib/sales-dates";
+import { loadDateBasis, loadTenderRules, saveDateBasis, saveTenderRules } from "@/lib/sales-tenders-store";
 
 export function TenderCard() {
   const t = useTranslations("tenderSet");
@@ -22,10 +23,13 @@ export function TenderCard() {
   const admin = me.role === "admin";
   const [rules, setRules] = useState<TenderRules | null>(null);
   const [word, setWord] = useState("");
+  const [basis, setBasis] = useState<DateBasis>("report");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (admin) void loadTenderRules().then(setRules).catch(() => setRules({ count: [], skip: [] }));
+    if (!admin) return;
+    void loadTenderRules().then(setRules).catch(() => setRules({ count: [], skip: [] }));
+    void loadDateBasis().then(setBasis).catch(() => {});
   }, [admin]);
   useFoldStatus(rules && rules.count.length + rules.skip.length ? t("count", { count: rules.count.length + rules.skip.length }) : null);
   if (!admin) return null;
@@ -34,6 +38,19 @@ export function TenderCard() {
     setBusy(true);
     try {
       setRules(await saveTenderRules(next));
+      toast.success(t("saved"));
+    } catch {
+      toast.error(t("failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pickBasis = async (b: DateBasis) => {
+    if (b === basis) return;
+    setBusy(true);
+    try {
+      await saveDateBasis(b);
+      setBasis(b);
       toast.success(t("saved"));
     } catch {
       toast.error(t("failed"));
@@ -80,6 +97,26 @@ export function TenderCard() {
         <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label={t("loading")} />
       ) : (
         <>
+          <div className="grid gap-2 rounded-2xl bg-muted/50 p-3.5">
+            <p className="text-[13px] font-semibold">{t("dateTitle")}</p>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("dateTitle")}>
+              {(["report", "today"] as const).map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  role="radio"
+                  aria-checked={basis === b}
+                  disabled={busy}
+                  onClick={() => void pickBasis(b)}
+                  className={`press grid gap-0.5 rounded-xl p-3 text-left ring-1 ${basis === b ? "bg-brand-soft text-brand ring-brand/40" : "bg-card ring-border"}`}
+                >
+                  <span className="text-[14px] font-semibold">{t(b === "report" ? "dateReport" : "dateToday")}</span>
+                  <span className="text-xs leading-snug text-muted-foreground">{t(b === "report" ? "dateReportHint" : "dateTodayHint")}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="text-[13px] font-semibold">{t("wordsTitle")}</p>
           {chips("count")}
           {chips("skip")}
           <div className="grid gap-2 rounded-2xl bg-muted/50 p-3.5">

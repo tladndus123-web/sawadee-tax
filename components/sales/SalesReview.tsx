@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BranchPicker } from "@/components/invoice/BranchPicker";
+import { useScreenDate } from "@/components/ScreenDate";
 import { MoneyInput } from "@/components/invoice/fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { baht, fromSatang, toSatang } from "@/lib/money";
 import { isMonthLocked } from "@/lib/month-lock-store";
 import { CHANNELS, type Channel, type Sale, saleVatOk, vatInsideSales } from "@/lib/sales";
+import type { DateNote } from "@/lib/sales-dates";
 import { type Tender, tenderGross } from "@/lib/sales-tenders";
 import { rememberTenders } from "@/lib/sales-tenders-store";
 import { saveSale } from "@/lib/sales-store";
@@ -36,13 +38,14 @@ export type ReadPhoto = {
 };
 
 /** One read line; a report that splits revenue from non-revenue also carries its lines to switch (lib/sales-tenders) */
-export type ReadLine = SaleDraft & { unclear: string[]; revenue?: number; tenders?: Tender[] };
+export type ReadLine = SaleDraft & { unclear: string[]; revenue?: number; tenders?: Tender[]; dateNote?: DateNote; readDate?: string };
 
 type Row = ReadLine & { key: string; photo: number; on: boolean; switched?: string[] };
 
 export function SalesReview({ photos, branchId, existing, onClose }: { photos: ReadPhoto[]; branchId: string; existing: Sale[]; onClose: () => void }) {
   const t = useTranslations();
   const chName = useChannelLabel();
+  const sd = useScreenDate();
   const [branch, setBranch] = useState(branchId);
   const [rows, setRows] = useState<Row[]>(() => photos.flatMap((p, i) => p.lines.map((l, j) => ({ ...l, key: `${i}-${j}`, photo: i, on: true }))));
   const [busy, setBusy] = useState(false);
@@ -195,6 +198,12 @@ export function SalesReview({ photos, branchId, existing, onClose }: { photos: R
                               <MoneyInput className={cn("h-10", un.has("vat") && "ring-2 ring-warn")} value={r.vat} onChange={(v) => set(r.key, { vat: Number(v) || 0 })} />
                             </label>
                           </div>
+                          {r.dateNote && (
+                            <p className={cn("flex items-start gap-1.5 text-xs font-medium", r.dateNote === "today" ? "text-muted-foreground" : "text-warn")}>
+                              <TriangleAlert className="mt-0.5 size-3.5 flex-none" aria-hidden />
+                              {t(`sales.dateNote.${r.dateNote}`, { read: sd(r.readDate ?? ""), date: sd(r.date) })}
+                            </p>
+                          )}
                           {!!r.tenders?.length && (
                             <div className="grid gap-1.5 rounded-xl bg-muted/50 p-2.5">
                               <p className="text-xs leading-snug text-muted-foreground">{t("sales.tenders.title")}</p>

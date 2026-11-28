@@ -1153,6 +1153,11 @@
       "out": "매출에서 뺌",
       "sum": "매출 결제 {revenue} + 넣은 항목 {added} · 뺀 항목 {left}",
       "unsure": "처음 보는 이름이 있어요. 매출이면 눌러서 넣어 주세요."
+    },
+    "dateNote": {
+      "swapped": "읽은 날짜 {read}는 장부 기간 밖이라, 일과 월이 바뀐 것으로 보고 {date}로 넣었어요. 확인해 주세요.",
+      "odd": "읽은 날짜 {read}가 장부 기간 밖이에요. 날짜를 확인해 주세요.",
+      "today": "설정에 따라 올린 날({date})로 넣었어요. 리포트 날짜: {read}"
     }
   },
   "pos": {
@@ -3394,7 +3399,7 @@
     "failed": "하지 못했어요. 잠시 후 다시 해 주세요."
   },
   "tenderSet": {
-    "title": "매출 리포트 비매출 결제",
+    "title": "매출 리포트 읽기",
     "sub": "POS 마감 리포트의 '비매출(Non-Revenue)' 결제 중 어떤 이름을 매출로 넣을지 정해요. 호텔 청구·쿠폰은 매출이고, 직원 복리후생·마케팅 무료 제공은 매출이 아니에요.",
     "loading": "불러오는 중",
     "count": "{count}개",
@@ -3411,6 +3416,12 @@
     "nowUnknown": "아직 정해지지 않은 이름이에요. 리포트에 나오면 빼 두고 확인을 부탁해요.",
     "builtIn": "따로 넣지 않아도 Coupon · Voucher · Credit · Room · City Ledger는 매출에 넣고, Welfare · Marketing · Staff · Complimentary · Entertain은 뺍니다. 여기 넣은 이름이 먼저예요.",
     "saved": "저장했어요.",
-    "failed": "하지 못했어요. 잠시 후 다시 해 주세요."
+    "failed": "하지 못했어요. 잠시 후 다시 해 주세요.",
+    "dateTitle": "매출 날짜 기준",
+    "dateReport": "리포트에 적힌 날짜",
+    "dateReportHint": "예전 리포트는 예전 날짜로 들어가요. (권장)",
+    "dateToday": "올린 날 (오늘)",
+    "dateTodayHint": "리포트 날짜와 상관없이 올린 날로 들어가요.",
+    "wordsTitle": "비매출 결제 이름"
   }
 }

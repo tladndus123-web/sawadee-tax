@@ -4,12 +4,28 @@
 // lib/sales-tenders): read by everyone, changed by admins (the database leaves anyone else's change out).
 
 import { supabaseBrowser } from "./supabase/client";
+import { type DateBasis, readDateBasis } from "./sales-dates";
 import { readTenderRules, rememberTender, type TenderRules } from "./sales-tenders";
 
 export async function loadTenderRules(): Promise<TenderRules> {
   const { data, error } = await supabaseBrowser().from("company_settings").select("extras").eq("id", 1).maybeSingle();
   if (error) throw error;
   return readTenderRules(data?.extras);
+}
+
+/** Which day a read report is saved on: the date printed on it, or the day it is uploaded (lib/sales-dates) */
+export async function loadDateBasis(): Promise<DateBasis> {
+  const { data } = await supabaseBrowser().from("company_settings").select("extras").eq("id", 1).maybeSingle();
+  return readDateBasis(data?.extras);
+}
+
+export async function saveDateBasis(basis: DateBasis): Promise<void> {
+  const db = supabaseBrowser();
+  const { data, error: e1 } = await db.from("company_settings").select("extras").eq("id", 1).maybeSingle();
+  if (e1) throw e1;
+  const { data: out, error } = await db.from("company_settings").update({ extras: { ...((data?.extras as Record<string, unknown> | null) ?? {}), salesDate: basis } }).eq("id", 1).select("id");
+  if (error) throw error;
+  if (!out?.length) throw new Error("not allowed");
 }
 
 /** Writes the two lists, keeping everything else in the extras as it is */

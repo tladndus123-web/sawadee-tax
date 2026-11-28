@@ -385,6 +385,14 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   `rememberTenders`); a single report with such lines opens the review dialog, not the sheet. Settings → 매출 리포트
   비매출 결제 (`TenderCard`, admins) lists and edits the words. **Before changing how sales are read: run
   scripts/zz-check31.mts on the real photos (31/31 must stay right) and look at a photo first.**
+- **Sales date** (2026-11-29, owner: "날짜가 다른 날로 들어간 건 심각한 문제 … 서류 날짜 기준, 예전 거면 예전으로 … 직접 설정"):
+  four reports of 02 / 04 / 05 / 06 November had been saved in February / April / May / June (day and month read the
+  wrong way round; each was also in on its real day, so the stray copies are extras — `scripts/fix-swapped-sales.mts`
+  removes them, to be run by the owner: the auto-mode classifier refuses deleting live rows). `lib/sales-dates.ts`
+  `reportDate`: a read date after today or more than 31 days before the first sales day is not believed — its day/month
+  swap is used when that is inside the books (marked, note on the review dialog), else it is kept and marked.
+  `company_settings.extras.salesDate` = "report" (default) or "today" (the upload day), chosen in settings → 매출 리포트
+  읽기 (`TenderCard`). A line with a date note opens the review dialog, not the sheet.
 - **Nightly sales-upload card** (2026-11-28, owner: "매출 업로드되면 라인으로 알림 … 하루 한 번 묶어서", and "매일 저녁 열시에
   오는 거 꺼" — that was the Grok Bot "오늘 정리" routine via send_line_to_owner; the month-end report on the 1st stays):
   second Vercel cron `0 15 * * *` (22:00 Bangkok) → `/api/cron/sales-uploads`: sales lines saved in the last 24 hours, one
