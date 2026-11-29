@@ -345,6 +345,11 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   (6) `.claude/launch.json` and the bootstrap hint use port 3130 like the docs. Left for later (reported to the owner):
   78 unused message keys, `lib/team-summary` (tests only), `aria-label="Loading"` in English (22 places), the Grok Bot
   `set_event_webhook` tool outliving a revoked key, Next.js 16.
+- **MCP for Claude Code on this PC** (2026-11-29, owner's request; local scope in ~/.claude.json, this folder only, the
+  owner signs in once with `/mcp`): `supabase` = the live project, **read only** (`read_only=true&project_ref=…`) — use
+  it to look at live data instead of one-off scripts; changing live data still needs the owner's OK and a script they
+  run. `vercel` = deployments and logs (did the 02:00 / 15:00 UTC crons run, runtime errors) — **look only: never deploy,
+  promote or roll back through it** (GitHub Actions deploys; see Commands).
 - Admin: suhojayu4@gmail.com (pppyu).
 - UI defaults (owner's choice, 2026-09-26): Japanese first (ja · th · en · ko), light theme; a sign-in stays until signing out
   (owner 2026-10-26 — the 12-hour limit is off; `NEXT_PUBLIC_SESSION_HOURS` would bring a limit back). Sign-in links work in any browser (implicit flow).
