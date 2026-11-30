@@ -711,7 +711,7 @@
       "days": "Credit {n, plural, one {# day} other {# days}}",
       "eom": "End of month",
       "next": "Day {n} of next month",
-      "hint": "With payment terms set, this supplier's documents without a printed due date get one automatically."
+      "hint": "With payment terms set, this vendor's documents without a printed due date get one automatically."
     },
     "prices": "Price changes"
   },
@@ -1031,7 +1031,7 @@
     "two": "2 per shot",
     "hintTwo": "Lay one receipt on the left ① and one on the right ②, not overlapping. Each half is read separately.",
     "hintOne": "Fill the screen with one receipt.",
-    "same": "Same picture as the last shot, skipped (no cost)",
+    "same": "Same photo as the last shot, skipped (no cost)",
     "full": "The list is full. Clear read photos to shoot more.",
     "denied": "The camera can't be used. Allow camera access in the browser, or use the phone's camera.",
     "fallback": "Use the phone's camera",
@@ -1073,7 +1073,7 @@
     "newTitle": "Add sales",
     "editTitle": "Edit sales",
     "sheetHint": "One closing report is one line. Several reports a day (breakfast · lunch · dinner) add up to the day automatically.",
-    "replaces": "This day and channel has sales typed in. Saving replaces them with this report.",
+    "replaces": "Sales were already typed in for this day and channel. Saving replaces them with this report.",
     "date": "Date",
     "bills": "Bills",
     "channel": "Channel",
@@ -1513,7 +1513,7 @@
     "targetsSaved": "Targets saved",
     "badTarget": "Enter a number from 1 to 100",
     "laborTitle": "Labour {month}",
-    "laborHint": "What the company paid for staff this month, the Thai way. No receipts needed. Leave out employees' withholding tax (ภ.ง.ด.1).",
+    "laborHint": "What the company paid for staff this month under Thai rules. No receipts needed. Leave out employees' withholding tax (ภ.ง.ด.1).",
     "branch": "Branch",
     "wages": "Wages (เงินเดือน ค่าจ้าง)",
     "wagesHint": "Salaries, day wages and overtime together",
@@ -1623,8 +1623,8 @@
     "cancel": "Cancel",
     "save": "Save",
     "noStaffThisMonth": "Nobody worked this month. Add employees in the Employees tab first.",
-    "markAttendanceFirst": "Employees are already on file. Fill in this month's attendance on the Attendance tab first. If no names appear, check start and end dates on the Employees tab.",
-    "noRosterThisMonth": "Employees are on file, but nobody is employed this month. Check start and end dates on the Employees tab.",
+    "markAttendanceFirst": "Employees are already on file. Fill in this month's attendance on the Attendance tab first. If no names appear, check start and leaving dates on the Employees tab.",
+    "noRosterThisMonth": "Employees are on file, but nobody is employed this month. Check start and leaving dates on the Employees tab.",
     "notSaved": "not saved",
     "takeHome": "take-home",
     "half1": "1st–15th",
@@ -1768,7 +1768,7 @@
     "staffN": "{count}",
     "branchOf": "{name}'s branch",
     "issue": {
-      "noRate": "Salary / day rate is 0 (set it in Staff)",
+      "noRate": "Salary / day rate is 0 (set it in Employees)",
       "noDays": "Enter the days worked",
       "absentAll": "Off the whole month",
       "noId": "No ID number (needed for filings)",
@@ -1821,15 +1821,15 @@
       "everyone": "Everyone on screen ({n})",
       "format": "File type",
       "pdf": "PDF",
-      "png": "Picture (PNG)",
+      "png": "Photo (PNG)",
       "pdfHint": "One file even when it is several pages. The title and dates repeat on each page.",
-      "pngHint": "Saved as a picture. If it is too long for one image, it is split into pages so nothing is cut off.",
+      "pngHint": "Saved as a photo. If it is too long for one page, it is split into pages so nothing is cut off.",
       "download": "Save",
       "share": "Share",
       "making": "Making the file…",
       "downloaded": "Saved.",
       "savePage": "Save page {n}",
-      "pagesReady": "{n, plural, one {# picture} other {# pictures}}. Save the one you want.",
+      "pagesReady": "{n, plural, one {# photo} other {# photos}}. Save the one you want.",
       "leaveLoading": "Loading this year’s leave. You can save when it finishes.",
       "leaveFail": "Could not load this year’s leave. Refresh the page and try again.",
       "shared": "The share sheet is open. Choose who receives it there.",
@@ -1856,7 +1856,7 @@
       "check": "The schedule for {month}. Check the people and days, then add it.",
       "otherMonth": "The photo looks like the schedule for {month}. It will be saved in {month}.",
       "onSheet": "Name on the photo:",
-      "whoLabel": "Who is {name}",
+      "whoLabel": "Who is {name}?",
       "skip": "Leave out",
       "blankIsWork": "Blank days are work days",
       "blankHint": "Turn on when the schedule marks only days off.",
@@ -1868,7 +1868,7 @@
       "notSchedule": "No schedule found. Please take it again with the table in clear view.",
       "rate": "Please wait a moment and try again.",
       "fail": "Could not read it. Please try again.",
-      "someFailed": "{n} photo(s) could not be read.",
+      "someFailed": "Could not read {n} of the photos.",
       "max": "Up to {n, plural, one {# photo} other {# photos}} at once.",
       "tapFix": "Tap a day to change it: work → off → annual → sick → absent → blank."
     },
@@ -1893,7 +1893,7 @@
         "pay": "Work out the pay from attendance on the pay run tab and save it.",
         "check": "On the pay run tab, check each person’s figures and tap “Checked”.",
         "slips": "Send the payslips by LINE with “Send payslips” under the pay run. Handed out on paper? Mark it done.",
-        "filing": "Print the ภ.ง.ด.1 and สปส.1-10 lists on the filing tab, file them, then mark it done."
+        "filing": "Print the ภ.ง.ด.1 and สปส.1-10 lists on the Filings tab, file them, then mark it done."
       },
       "markDone": {
         "slips": "All handed out",
@@ -1902,7 +1902,7 @@
     },
     "shareMenu": "Share",
     "shareCalSub": "Appears in the staff’s phone calendars and follows changes.",
-    "sheetShareSub": "Save or send this month’s sheet as a picture or PDF.",
+    "sheetShareSub": "Save or send this month’s sheet as a photo or PDF.",
     "sumCol": "Total",
     "sumWork": "{n, plural, one {# day} other {# days}} worked",
     "refund": "Expense refund",
@@ -2155,7 +2155,7 @@
     "excel": "Download Excel (purchase ledger)",
     "purchasesList": "Purchase documents: {n}",
     "date": "Date",
-    "vendor": "Supplier",
+    "vendor": "Vendor",
     "docNo": "No.",
     "net": "Total",
     "vat": "VAT",
@@ -2288,7 +2288,7 @@
       "outTitle": "Going out in {month}",
       "out": {
         "tax": "Tax",
-        "bill": "Supplier bills",
+        "bill": "Vendor bills",
         "event": "Company dates"
       },
       "week": "W{n}",
@@ -2301,7 +2301,7 @@
       "speakFail": "Couldn't make the date right now.",
       "icalButton": "Phone calendar",
       "icalTitle": "Connect calendar",
-      "icalSub": "Tax deadlines, supplier payment days and company dates also show in your phone calendar. It updates every 6 hours.",
+      "icalSub": "Tax deadlines, vendor payment days and company dates also show in your phone calendar. It updates every 6 hours.",
       "icalOpen": "Add to this device's calendar",
       "icalCopy": "Copy",
       "icalCopied": "Address copied",
@@ -2487,7 +2487,7 @@
     "payrollPick": "Pick an employee",
     "ai": {
       "title": "AI approval helper",
-      "hint": "AI looks at the {n} waiting claims and says approve, check first or better reject, with the reason.",
+      "hint": "AI looks at the {n} waiting claims and says approve, check first or should reject, with the reason.",
       "failed": "Could not review right now. Please try again shortly.",
       "run": "Review with AI",
       "again": "Review again",
@@ -2498,7 +2498,7 @@
       "v": {
         "ok": "AI: approve",
         "check": "AI: check first",
-        "reject": "AI: better reject"
+        "reject": "AI: should reject"
       }
     }
   },
@@ -2720,7 +2720,7 @@
     "title": "Connect Grok Bot",
     "intro": "Let Grok Bot read the books directly: wrap up each day, answer questions and put dates in the tax calendar.",
     "can": {
-      "read": "Read: daily and monthly sales, receipts that came in, totals by supplier, document search, money to pay, tax return numbers, coming dates",
+      "read": "Read: daily and monthly sales, receipts that came in, totals by vendor, document search, money to pay, tax return numbers, coming dates",
       "calendar": "Add dates: bookings, meetings, payments to the tax calendar (it can remove only its own)",
       "draft": "Add receipts: emailed receipts as drafts (they count only after a person checks and saves them)",
       "line": "Send LINE: only to the connecting owner's LINE, up to 10 a day",
@@ -2735,7 +2735,7 @@
     "config": "MCP server JSON",
     "routineLabel": "Say this to Grok Bot and it sets up the routine",
     "routine": "Every night at 10 pm (Bangkok time), read today's books with day_summary of sawadee-tax and send a wrap-up to my LINE with send_line_to_owner. Title 'Today', lines like 'Sales: ฿… (±% vs same weekday last week)', 'To target: ฿…', 'Receipts in: n', 'To pay by tomorrow: ฿…', 'To check: n', at most 6 lines. Put anything unusual first.",
-    "askExamples": "You can also ask: find PANFOOD's October receipts · which suppliers grew most this month? · what do I pay next week · put a PANFOOD meeting on 20 November",
+    "askExamples": "You can also ask: find PANFOOD's October receipts · which vendors grew most this month? · what do I pay next week · put a PANFOOD meeting on 20 November",
     "keys": "Connected keys",
     "madeOn": "made {date}",
     "usedOn": "last used {date}",
@@ -2766,23 +2766,23 @@
     "rec": {
       "title": "Recommended routines (tap to set one up in Grok Bot)",
       "make": "Make it in Grok Bot",
-      "emailNote": "For emailed receipts, first give Grok Bot its own email address (Grok Bot → Email) and ask suppliers to send tax invoices there.",
+      "emailNote": "For emailed receipts, first give Grok Bot its own email address (Grok Bot → Email) and ask vendors to send tax invoices there.",
       "items": {
         "daily": {
           "when": "Every night 10 pm · daily wrap-up",
           "text": "Every night at 10 pm (Bangkok time), read today's books with day_summary of sawadee-tax and send a wrap-up to my LINE with send_line_to_owner. Title 'Today', lines like 'Sales: ฿… (±% vs same weekday last week)', 'To target: ฿…', 'Receipts in: n', 'To pay by tomorrow: ฿…', 'To check: n', at most 6 lines. Put anything unusual first."
         },
         "morning": {
-          "when": "Every morning 8 am · today's to-dos (only when any)",
-          "text": "Every morning at 8 am (Bangkok time), look at calendar of sawadee-tax and only when something is due today or tomorrow, money to pay today, or a late bill, send 'Today' in up to 3 lines with send_line_to_owner. Otherwise send nothing."
+          "when": "Every morning 8 am · today's to-dos (only if any)",
+          "text": "Every morning at 8 am (Bangkok time), look at calendar of sawadee-tax and only when something is due today or tomorrow, there is money to pay today, or a bill is late, send 'Today' in up to 3 lines with send_line_to_owner. Otherwise send nothing."
         },
         "watch": {
           "when": "Every day 3 pm · watch for gaps (only on a problem)",
-          "text": "Every day at 3 pm (Bangkok time), check yesterday with day_summary of sawadee-tax and only when yesterday's sales are empty, more than 10 documents need a look, or more than 5 drafts wait, tell me with send_line_to_owner. Otherwise send nothing."
+          "text": "Every day at 3 pm (Bangkok time), check yesterday with day_summary of sawadee-tax and only when yesterday's sales are empty, more than 10 documents need a look, or more than 5 drafts are waiting, tell me with send_line_to_owner. Otherwise send nothing."
         },
         "weekly": {
           "when": "Every Monday 9 am · last week compared",
-          "text": "Every Monday at 9 am (Bangkok time), use books_overview and supplier_summary of sawadee-tax to compare last week's sales and costs with the week before, name the 3 suppliers that grew most and items whose price rose, and send it in up to 8 lines with send_line_to_owner."
+          "text": "Every Monday at 9 am (Bangkok time), use books_overview and supplier_summary of sawadee-tax to compare last week's sales and costs with the week before, name the 3 vendors that grew most and items whose price rose, and send it in up to 8 lines with send_line_to_owner."
         },
         "filing": {
           "when": "The 10th and 20th · tax returns",
@@ -2790,14 +2790,14 @@
         },
         "email": {
           "when": "When an email comes · receipts in by themselves",
-          "text": "When a receipt or tax invoice (e-Tax Invoice) email arrives at my Grok Bot email, turn each attachment page into a picture (PNG/JPEG) and add it as a draft with add_receipt of sawadee-tax, with the sender and email date in note. Tell me the day's count in the 10 pm wrap-up as 'n drafts added, please check'. Do not add emails that are not receipts."
+          "text": "When a receipt or tax invoice (e-Tax Invoice) email arrives at my Grok Bot email, turn each attachment page into a photo (PNG/JPEG) and add it as a draft with add_receipt of sawadee-tax, with the sender and email date in note. Tell me the day's count in the 10 pm wrap-up as 'n drafts added, please check'. Do not add emails that are not receipts."
         }
       },
       "show": "See the text · copy"
     },
     "hook": {
       "title": "Instant events: Grok Bot reacts the moment something happens",
-      "intro": "When a staff member claims an expense, the same receipt comes in again, or a saved receipt has a big spend, a new supplier or withholding tax, Grok Bot is told at once. It decides what to tell you.",
+      "intro": "When a staff member claims an expense, the same receipt comes in again, or a saved receipt has a big spend, a new vendor or withholding tax, Grok Bot is told at once. It decides what to tell you.",
       "s1": "In Grok Bot → Routines → new routine, choose the trigger \"When a webhook is triggered\" and paste the text below as the routine.",
       "s2": "Copy the Webhook URL and Webhook key shown in the routine's settings.",
       "s3": "Paste them here, Add, then \"Send a test\".",
@@ -2818,7 +2818,7 @@
       "last": "last sent {date} · {status}",
       "okShort": "received",
       "never": "nothing sent yet",
-      "what": "What is sent: a new expense claim, and a saved receipt worth a look (the same receipt twice, 3× the usual, a new supplier, withholding tax, automatic-check warnings). Ordinary receipts are not sent."
+      "what": "What is sent: a new expense claim, and a saved receipt worth a look (the same receipt twice, 3× the usual, a new vendor, withholding tax, automatic-check warnings). Ordinary receipts are not sent."
     },
     "skill": {
       "title": "Skill and memory: teach Grok Bot the books",
@@ -2835,7 +2835,7 @@
       "connectorSub": "Grok Bot's connectors screen opens (close the marketplace window if it shows). Tap 'Add a custom connector' at the bottom, paste the server URL, then tap 'Allow' on the sign-in.",
       "skill": "② Make the skill",
       "skillSub": "Grok Bot reads the skill file from this site and saves it itself. Allow it when it asks to save.",
-      "memory": "③ Tell it the memory",
+      "memory": "③ Set its memory",
       "memorySub": "The basics are typed into the chat. Just send.",
       "hook": "④ Instant-events routine",
       "hookSub": "Grok Bot makes the webhook routine and registers its URL and key with this site by itself. Nothing to copy.",
@@ -2856,7 +2856,7 @@
       "canTitle": "What Grok Bot can and cannot do",
       "advanced": "Detailed setup (manual entry · other routines · skill file)",
       "copiedText": "Text copied. If it does not appear in Grok Bot by itself, paste it into the chat (Ctrl+V).",
-      "draftNote": "If Grok Bot's chat box still holds an unsent text, the link does not fill it. Send or clear that text and tap again, or paste (Ctrl+V).",
+      "draftNote": "If Grok Bot's chat box still holds an unsent message, the link does not fill it. Send or clear that message and tap again, or paste (Ctrl+V).",
       "textLabel": "Text for Grok Bot's chat (Open fills it in; if not, copy and paste it)",
       "connectTitle": "① Connect",
       "connected": "Connected",
@@ -2917,9 +2917,9 @@
     "reason": "Duplicate: a document with the same seller and number was saved first (duplicate review)"
   },
   "prices": {
-    "title": "Price changes by supplier",
-    "hint": "Items bought this month against what the same supplier charged last time: what went up, what went down, and how much more you paid this month.",
-    "back": "Suppliers",
+    "title": "Price changes by vendor",
+    "hint": "Items bought this month against what the same vendor charged last time: what went up, what went down, and how much more you paid this month.",
+    "back": "Vendors",
     "prev": "Previous month",
     "next": "Next month",
     "paidMore": "Paid more (rises)",
@@ -2936,26 +2936,26 @@
       "down": "Down {count}",
       "all": "All {count}"
     },
-    "search": "Search item · supplier",
+    "search": "Search item · vendor",
     "vendorMore": "+{amount} more",
     "vendorLess": "{amount} saved",
     "itemMore": "+{amount}",
     "itemLess": "−{amount}",
     "same": "same",
     "open": "Open document",
-    "none": "Nothing to compare this month. Items show once they were bought from the same supplier at least twice.",
+    "none": "Nothing to compare this month. Items show once they were bought from the same vendor at least twice.",
     "noneHere": "No items match.",
     "how": "Unit price as printed (else amount ÷ quantity). The month's last purchase is compared with the last one before the month; items whose unit changed are left out. Paid more = (this month's price − earlier price) × this month's quantity."
   },
   "topSearch": {
     "open": "Search",
-    "placeholder": "Search menus, document numbers, suppliers",
-    "hint": "Find a menu, a document number, a seller or a supplier.",
+    "placeholder": "Search menus, document numbers, vendors",
+    "hint": "Find a menu, a document number, a seller or a vendor.",
     "searching": "Searching…",
     "none": "Nothing found.",
     "menu": "Menu",
     "docs": "Ledger documents",
-    "vendors": "Suppliers",
+    "vendors": "Vendors",
     "ai": "Find with AI: “{q}”",
     "aiHint": "e.g. pork from Makro last month, unpaid bills over 5,000 in October",
     "aiTitle": "AI search",
@@ -3040,7 +3040,7 @@
   },
   "payables": {
     "title": "To pay",
-    "sub": "Every unpaid bill by due date and supplier. Amounts are what you pay: after withholding tax.",
+    "sub": "Every unpaid bill by due date and vendor. Amounts are what you pay: after withholding tax.",
     "adminOnly": "Admins only.",
     "loading": "Loading…",
     "total": "Total to pay",
@@ -3068,7 +3068,7 @@
     "failed": "Couldn't save. Please try again.",
     "ai": {
       "title": "AI payment order",
-      "sub": "Which bills to pay first: late ones, this week's, and suppliers with several bills.",
+      "sub": "Which bills to pay first: late ones, this week's, and vendors with several bills.",
       "run": "Suggest",
       "again": "Suggest again",
       "retry": "Try again",
@@ -3327,7 +3327,7 @@
     },
     "claims": {
       "title": "AI approval helper for expense claims",
-      "body": "Each claim gets approve · check first · better reject with the reason, and the clean ones can be approved at once."
+      "body": "Each claim gets approve · check first · should reject with the reason, and the clean ones can be approved at once."
     },
     "pl": {
       "title": "The P&L at a glance",
