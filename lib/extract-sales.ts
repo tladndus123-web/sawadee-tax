@@ -49,13 +49,10 @@ export async function readSalesReport(file: Buffer, type: SourceType, signal?: A
       : { type: "image", source: { type: "base64", media_type: type, data } };
   try {
     const res = await client.messages.create(
-      {
-        model,
-        max_tokens: 8000,
-        output_config: { effort },
-        system: [{ type: "text", text: PROMPT, cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content: [source, { type: "text", text: "Read this sales summary following the instructions." }] }],
-      },
+      // The instructions go in the same message as the photo, after it. Moving them into a cached system prompt
+      // (2026-12-01) read 2 of the 31 checked reports wrong (one figure off by ฿3,814, one answer without JSON);
+      // this form reads 31 of 31 (scripts/zz-check31.mts).
+      { model, max_tokens: 8000, output_config: { effort }, messages: [{ role: "user", content: [source, { type: "text", text: PROMPT }] }] },
       { signal },
     );
     if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { ok: false, code: "aiFail", status: 502, detail: `stop_reason=${res.stop_reason}` };
