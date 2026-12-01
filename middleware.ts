@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { endIfExpired } from "./lib/auth/session-guard";
+import { isSessionExpired } from "./lib/auth/session-limit";
 import { routing } from "./i18n/routing";
 
 const intl = createMiddleware(routing);
@@ -16,6 +17,13 @@ export default async function middleware(req: NextRequest) {
   headers.delete("accept-language");
   const res = intl(new NextRequest(req, { headers }));
 
+  const [, locale, section] = req.nextUrl.pathname.split("/");
+  const localized = (routing.locales as readonly string[]).includes(locale);
+  // The example attendance page exists only for local development. Production keeps it behind sign-in,
+  // and the page itself answers 404 there.
+  const devPreview = process.env.NODE_ENV !== "production" && section === "dev";
+  if (!localized || PUBLIC.has(section ?? "") || devPreview) return res;
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return res;
@@ -29,17 +37,24 @@ export default async function middleware(req: NextRequest) {
       },
     },
   });
+
+  // In-app Link prefetches and RSC tab transitions carry no server DB data (every screen reads through RLS in the
+  // browser): when a non-expiring session cookie is already present, skip the remote Auth round-trip so menu clicks
+  // respond immediately. Full page loads and tokens near expiry still verify and refresh with Supabase Auth below.
+  const isRsc = req.headers.get("rsc") === "1" || req.headers.has("next-router-prefetch");
+  if (isRsc) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session && !isSessionExpired(session.access_token) && (session.expires_at ?? 0) * 1000 - Date.now() > 60_000) {
+      return res;
+    }
+  }
+
   const {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-
-  const [, locale, section] = req.nextUrl.pathname.split("/");
-  const localized = (routing.locales as readonly string[]).includes(locale);
-  // The example attendance page exists only for local development. Production keeps it behind sign-in,
-  // and the page itself answers 404 there.
-  const devPreview = process.env.NODE_ENV !== "production" && section === "dev";
-  if (!localized || PUBLIC.has(section ?? "") || devPreview) return res;
 
   const toLogin = (reason?: "removed" | "expired") => {
     const to = new URL(`/${locale}/login`, req.url);

@@ -68,11 +68,22 @@ export function LedgerList() {
     setSelected(new Set());
   }, []);
   const view: LedgerView = tab === "trash" && !isAdmin ? "ledger" : tab;
+  const deferredView = useDeferredValue(view);
   const counts = useMemo(
     () => ({ ledger: pick(entries, "ledger").length, drafts: pick(entries, "drafts").length, trash: pick(entries, "trash").length }),
     [entries],
   );
-  const list = useMemo(() => pick(entries, view), [entries, view]);
+  const list = useMemo(() => pick(entries, deferredView), [entries, deferredView]);
+  const listByMonth = useMemo(() => {
+    const map = new Map<string, LedgerEntry[]>();
+    for (const e of list) {
+      const k = monthKey(e.doc);
+      const arr = map.get(k);
+      if (arr) arr.push(e);
+      else map.set(k, [e]);
+    }
+    return map;
+  }, [list]);
   const assetCount = useMemo(() => pick(entries, "ledger").filter((e) => isDepreciated(e.doc)).length, [entries]);
   const [query, setQuery] = useState("");
   // The status chips on top: only the documents that need a look, or the ones that may be in twice
@@ -103,21 +114,29 @@ export function LedgerList() {
   const savedDocs = useMemo(() => pick(entries, "ledger"), [entries]);
   // Once the last duplicate has gone to the trash the "중복 의심" chip disappears, so the list falls back to all documents
   const status = statusPick === "dup" && statusCounts.dup === 0 ? null : statusPick;
-  // The box shows every key at once; the list follows a moment later, so typing never waits for it
-  // (the list parts below are memoized, so a keystroke itself only redraws the search box)
+  // Controls light up at once; the heavy list follows right after without blocking the click or keystroke
   const q = useDeferredValue(query);
-  const filtered = useMemo(
-    () =>
-      (view === "ledger" ? list.filter((e) => matches(e.doc, filter, todayBangkok()) && (status === null || (status === "check" ? check.has(e.id) : !!check.get(e.id)?.includes("dup")))) : list).filter((e) =>
-        search(e.doc, q),
-      ),
-    [list, view, filter, q, status, check],
-  );
+  const deferredFilter = useDeferredValue(filter);
+  const deferredStatus = useDeferredValue(status);
+  const filtered = useMemo(() => {
+    const today = todayBangkok();
+    return (deferredView === "ledger"
+      ? list.filter((e) => matches(e.doc, deferredFilter, today) && (deferredStatus === null || (deferredStatus === "check" ? check.has(e.id) : !!check.get(e.id)?.includes("dup"))))
+      : list
+    ).filter((e) => search(e.doc, q));
+  }, [list, deferredView, deferredFilter, q, deferredStatus, check]);
   const months = useMemo(
-    () => groupByMonth(filtered).map((g) => ({ group: g, monthEntries: list.filter((e) => monthKey(e.doc) === g.key) })),
-    [filtered, list],
+    () => groupByMonth(filtered).map((g) => ({ group: g, monthEntries: listByMonth.get(g.key) ?? [] })),
+    [filtered, listByMonth],
   );
-  const filtering = filter.stickers.length > 0 || filter.unpaidOnly || !!filter.category || !!filter.period || q.trim() !== "" || status !== null;
+  const dupsByMonth = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!isAdmin) return map;
+    const keys = new Set(savedDocs.map((e) => monthKey(e.doc)));
+    for (const k of keys) if (k !== NO_DATE) map.set(k, dupGroupsIn(savedDocs, k));
+    return map;
+  }, [isAdmin, savedDocs]);
+  const filtering = deferredFilter.stickers.length > 0 || deferredFilter.unpaidOnly || !!deferredFilter.category || !!deferredFilter.period || q.trim() !== "" || deferredStatus !== null;
   const filterCount = filter.stickers.length + (filter.unpaidOnly ? 1 : 0) + (filter.category ? 1 : 0) + (filter.period ? 1 : 0);
   const thisMonth = monthKey({ date: todayBangkok() });
   const thisMonthEntries = useMemo(() => pick(entries, "ledger").filter((e) => monthKey(e.doc) === thisMonth), [entries, thisMonth]);
@@ -332,7 +351,7 @@ export function LedgerList() {
             setStatus(null);
           }}
         />
-      ) : view === "trash" ? (
+      ) : deferredView === "trash" ? (
         <div className="grid gap-3">
           <ul className="grid gap-3">
             {filtered.map((e) => (
@@ -348,10 +367,10 @@ export function LedgerList() {
             />
           )}
         </div>
-      ) : view === "ledger" && status === "dup" && isAdmin ? (
+      ) : deferredView === "ledger" && deferredStatus === "dup" && isAdmin ? (
         // "중복 의심": the groups side by side, tick several, one button to the trash (components/ledger/DupReview)
-        <DupReview entries={pick(entries, "ledger")} />
-      ) : view === "drafts" ? (
+        <DupReview entries={savedDocs} />
+      ) : deferredView === "drafts" ? (
         <ul className="grid gap-3">
           {filtered.map((e) => (
             <DocRow key={e.id} e={e} draft />
@@ -359,23 +378,26 @@ export function LedgerList() {
         </ul>
       ) : (
         <div className="grid gap-4">
-          {months.map(({ group, monthEntries }, i) => (
-            // Starting or clearing a search re-opens the months (every match is shown while searching)
-            <MonthSection
-              key={`${group.key}:${q.trim() !== "" || !!filter.category || status !== null}`}
-              group={group}
-              defaultOpen={i < 3 || q.trim() !== "" || !!filter.category || status !== null}
-              monthEntries={monthEntries}
-              check={check}
-              locked={locks.has(group.key)}
-              dups={isAdmin && !locks.has(group.key) ? dupGroupsIn(savedDocs, group.key) : 0}
-              onDups={reviewDups}
-              isAdmin={isAdmin}
-              selecting={selecting ? mode : null}
-              selected={selected}
-              onToggle={toggle}
-            />
-          ))}
+          {months.map(({ group, monthEntries }, i) => {
+            const autoExpandAll = filtered.length <= 80 && (q.trim() !== "" || !!deferredFilter.category || deferredStatus !== null);
+            return (
+              // Starting or clearing a narrow search/filter re-opens the matching months; large categories open the latest 3
+              <MonthSection
+                key={`${group.key}:${autoExpandAll}`}
+                group={group}
+                defaultOpen={i < 3 || autoExpandAll}
+                monthEntries={monthEntries}
+                check={check}
+                locked={locks.has(group.key)}
+                dups={isAdmin && !locks.has(group.key) ? (dupsByMonth.get(group.key) ?? 0) : 0}
+                onDups={reviewDups}
+                isAdmin={isAdmin}
+                selecting={selecting ? mode : null}
+                selected={selected}
+                onToggle={toggle}
+              />
+            );
+          })}
           {selecting && mode === "pay" && <BulkPayBar chosen={list.filter((e) => selected.has(e.id) && isUnpaid(e.doc))} onDone={stopSelecting} />}
           {selecting && mode === "category" && <BulkCategoryBar chosen={list.filter((e) => selected.has(e.id))} onDone={stopSelecting} />}
         </div>
@@ -389,10 +411,11 @@ function FilterBar({ filter, onChange, entries, wrap = false }: { filter: Archiv
   const label = useStickerLabel();
   // Categories in use, with how many documents each (a mixed receipt counts under each of its categories)
   const options = useCategoryOptions(filter.category);
-  const cats = useMemo(
-    () => options.map((o) => ({ ...o, count: entries.filter((e) => hasCategory(e.doc, o.key)).length })).filter((o) => o.count > 0 || o.key === filter.category),
-    [options, entries, filter.category],
+  const counted = useMemo(
+    () => options.map((o) => ({ ...o, count: entries.filter((e) => hasCategory(e.doc, o.key)).length })),
+    [options, entries],
   );
+  const cats = useMemo(() => counted.filter((o) => o.count > 0 || o.key === filter.category), [counted, filter.category]);
   const used = STICKERS.filter((c) => entries.some((e) => e.doc.stickers.includes(c)));
   const toggle = (c: Sticker) =>
     onChange({ ...filter, stickers: filter.stickers.includes(c) ? filter.stickers.filter((s) => s !== c) : [...filter.stickers, c] });

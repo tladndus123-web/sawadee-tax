@@ -2,8 +2,8 @@
 
 import { ChevronRight, LayoutList, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Fragment, useState } from "react";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Fragment, useEffect, useState } from "react";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useBranches } from "@/lib/branch-store";
 import { useFoodFeatures } from "@/lib/food-features-store";
 import { activeHref, navTrail, visibleItems } from "@/lib/nav-menu";
@@ -28,10 +28,22 @@ import { UserMenu } from "./user-menu";
 export function AppHeader() {
   const t = useTranslations();
   const pathname = usePathname();
+  const router = useRouter();
   const me = useMe();
   const items = visibleItems(me, useFoodFeatures().menu);
   const canUpload = me.loaded && canOpen(me, "upload");
   const trail = navTrail(items, pathname);
+
+  // Warm every visible screen (including phones' "More" sheet, whose links mount only when opened) right after idle
+  const hrefKey = items.map((n) => n.href).join("|");
+  useEffect(() => {
+    if (!me.loaded) return;
+    const timer = window.setTimeout(() => {
+      for (const href of hrefKey.split("|")) if (href) router.prefetch(href);
+      if (canUpload) router.prefetch("/upload");
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [me.loaded, hrefKey, canUpload, router]);
 
   // Phones: dashboard, ledger, sales on the bar (with the camera between); the rest under "more" (PC-only items stay out)
   const phone = items.filter((n) => !n.sideOnly);
@@ -127,14 +139,14 @@ export function AppHeader() {
                 <Fragment key={href}>
                   {i === 2 && !canUpload && <span aria-hidden />}
                   {i === 2 && canUpload && (
-                    <Link href="/upload" onClick={onTap("/upload")} aria-label={t("nav.upload")} className="tab-plus">
+                    <Link href="/upload" prefetch={true} onClick={onTap("/upload")} aria-label={t("nav.upload")} className="tab-plus">
                       <span>
                         <Plus className="size-7" strokeWidth={2.4} aria-hidden />
                       </span>
                       {t("nav.upload")}
                     </Link>
                   )}
-                  <Link href={href} onClick={onTap(href)} data-active={active === href} aria-current={current === href ? "page" : undefined}>
+                  <Link href={href} prefetch={true} onClick={onTap(href)} data-active={active === href} aria-current={current === href ? "page" : undefined}>
                     <Icon key={bounceKey(href)} className={cn("size-[22px]", bounceKey(href) > 0 && "sym-tap")} strokeWidth={active === href ? 2.2 : 1.8} aria-hidden />
                     {t(`nav.${key}`)}
                   </Link>
@@ -165,6 +177,7 @@ export function AppHeader() {
                   <li key={href}>
                     <Link
                       href={href}
+                      prefetch={true}
                       onClick={(e) => (onTap(href)(e), setMore(false))}
                       data-active={active === href}
                       className="press flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl bg-card px-1 text-center text-[13px] font-medium shadow-[var(--shadow-soft)] ring-1 ring-border data-[active=true]:text-primary data-[active=true]:ring-primary/40"

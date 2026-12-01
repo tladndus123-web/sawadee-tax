@@ -42,6 +42,14 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  // App screens are client-rendered shells (live numbers come from the browser stores), so keep prefetched and visited
+  // routes warm in the client router cache instead of re-fetching RSC on every menu click (Next 15 defaults dynamic to 0).
+  experimental: {
+    staleTimes: {
+      dynamic: 300,
+      static: 600,
+    },
+  },
   // The AI reading (app upload and LINE bot) reads the prototype prompt from disk at runtime, and cuts long
   // slips with sharp, whose Linux binaries the file tracer misses on its own (Vercel: "Could not load sharp").
   // Every route that reaches lib/extract-server (loadSharp) needs them — lib/sharp-trace.test.ts checks the list.

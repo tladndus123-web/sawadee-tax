@@ -86,7 +86,7 @@ export function AppSidebar() {
   return (
     <aside className="app-sidebar hidden md:flex print:hidden" aria-label={t("nav.menu")}>
       <RailTip on={rail} label={t("app.appName")}>
-        <Link href="/" className="sb-brand press" title={rail ? undefined : t("app.appName")}>
+        <Link href="/" prefetch={true} className="sb-brand press" title={rail ? undefined : t("app.appName")}>
           <AppMark className={`size-8 flex-none rounded-[9px] ${APP_MARK_GLOW}`} />
           <span className="sb-text truncate text-[15px] leading-tight font-semibold tracking-tight">{t("app.appName")}</span>
         </Link>
@@ -111,6 +111,7 @@ export function AppSidebar() {
                     <RailTip on={rail} label={name}>
                       <Link
                         href={href}
+                        prefetch={true}
                         onClick={onTap(href)}
                         data-active={active === href}
                         aria-current={current === href ? "page" : undefined}

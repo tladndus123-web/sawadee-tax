@@ -8,7 +8,7 @@
 import { Check, ChevronRight, CircleCheck, HandCoins, Image as ImageIcon, Layers, Loader2, Pencil, Plus, Receipt, Settings2, Sparkles, Trash2, TriangleAlert, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
@@ -75,7 +75,8 @@ export function ExpensesPage() {
   }, [isAdmin, claims.length]);
   const flags = useMemo(() => new Map(claims.map((c) => [c.id, isAdmin ? claimFlags(c, { claims, ledgerPhotos }) : []])), [claims, ledgerPhotos, isAdmin]);
   const mine = isAdmin ? claims : claims.filter((c) => c.userId === me.userId);
-  const list = tab === "all" ? mine : mine.filter((c) => c.status === tab);
+  const deferredTab = useDeferredValue(tab);
+  const list = deferredTab === "all" ? mine : mine.filter((c) => c.status === deferredTab);
   const count = (s: Tab) => (s === "all" ? mine.length : mine.filter((c) => c.status === s).length);
   // The AI's one-line notes per claim (from the month's report), the quick review, the receipt thumbnails
   const [notes, setNotes] = useState<Record<string, string>>({});
