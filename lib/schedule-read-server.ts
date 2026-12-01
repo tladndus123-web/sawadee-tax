@@ -50,17 +50,24 @@ export async function readSchedule(
         model,
         max_tokens: 16000,
         output_config: { effort, format: { type: "json_schema", schema: SCHEMA } },
-        system:
-          `You read a staff work schedule (shift roster) of a small shop in Thailand: a paper sheet, a whiteboard, a printed ` +
-          `table or a spreadsheet screenshot, written in Thai, English, Japanese or Korean. month: the month it covers as ` +
-          `YYYY-MM (Gregorian; Thai Buddhist years minus 543), or "" if it does not show one. For each person on it: n = the ` +
-          `number of the same person in the staff list below (match names, nicknames and Thai spellings; 0 if not on the list), ` +
-          `name = the name as written. days = one code per day of the month, day 1 first, exactly as many as the month has ` +
-          `days: "W" = works (any shift or times such as 9-18; "W+2" = 2 hours overtime written for that day), "O" = day off ` +
-          `(OFF, หยุด, 休, 휴, ✕ for off), "A" = annual / holiday leave (ลาพักร้อน, AL, 有給, 연차), "S" = sick leave (ลาป่วย, SL), ` +
-          `"X" = absent without pay, "" = blank or unreadable. If the sheet is laid out by week or date ranges, place each ` +
-          `code on its date. blankIsWork = true only when the sheet plainly marks just the days off and leave (its blank days ` +
-          `are work days). isSchedule = false if this is not a work schedule.\n\nStaff list (month ${month}):\n${list || "(empty)"}`,
+        system: [
+          {
+            type: "text",
+            text:
+              `You read a staff work schedule (shift roster) of a small shop in Thailand: a paper sheet, a whiteboard, a printed ` +
+              `table or a spreadsheet screenshot, written in Thai, English, Japanese or Korean. month: the month it covers as ` +
+              `YYYY-MM (Gregorian; Thai Buddhist years minus 543), or "" if it does not show one. For each person on it: n = the ` +
+              `number of the same person in the staff list below (match names, nicknames and Thai spellings; 0 if not on the list), ` +
+              `name = the name as written. days = one code per day of the month, day 1 first, exactly as many as the month has ` +
+              `days: "W" = works (any shift or times such as 9-18; "W+2" = 2 hours overtime written for that day), "O" = day off ` +
+              `(OFF, หยุด, 休, 휴, ✕ for off), "A" = annual / holiday leave (ลาพักร้อน, AL, 有給, 연차), "S" = sick leave (ลาป่วย, SL), ` +
+              `"X" = absent without pay, "" = blank or unreadable. If the sheet is laid out by week or date ranges, place each ` +
+              `code on its date. blankIsWork = true only when the sheet plainly marks just the days off and leave (its blank days ` +
+              `are work days). isSchedule = false if this is not a work schedule.`,
+            cache_control: { type: "ephemeral" },
+          },
+          { type: "text", text: `Staff list (month ${month}):\n${list || "(empty)"}` },
+        ],
         messages: [{ role: "user", content: [source, { type: "text", text: "Read the schedule." }] }],
       },
       { signal },

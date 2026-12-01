@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { cashCostLines, type CashMove } from "./petty-cash";
 import { monthLabor, type LaborLine } from "./cost-control";
 import { fixedForMonth, type FixedLine } from "./fixed-costs";
-import { ledger, salesTarget, shiftMonth, sumOf, type Admin } from "./line-ask-server";
+import { ledger, type LedgerData, salesTarget, shiftMonth, sumOf, type Admin } from "./line-ask-server";
 import { CHANNELS, type Channel, monthResult, type MonthResult, type Sale } from "./sales";
 import { stockChange, type StockCount } from "./stock";
 import { buildWhtList } from "./wht";
@@ -83,9 +83,9 @@ export interface MonthBooks {
   hasSales: boolean;
 }
 
-export async function monthBooks(admin: Admin, month: string): Promise<MonthBooks> {
+export async function monthBooks(admin: Admin, month: string, preloaded?: LedgerData): Promise<MonthBooks> {
   const [{ saved, taxId, company }, inputs, target, payroll] = await Promise.all([
-    ledger(admin),
+    preloaded ?? ledger(admin),
     costInputs(admin),
     salesTarget(admin, month),
     admin.from("payroll_lines").select("wht, ss_employee, ss_employer").eq("month", month),

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BULK_FROM, readingFor } from "./extract-server";
+import { BULK_FROM, readingFor, readSide } from "./extract-server";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -19,5 +19,13 @@ describe("which model reads a photo (owner's choice 2026-09-30)", () => {
     vi.stubEnv("ANTHROPIC_BULK_MODEL", "claude-opus-5-5");
     vi.stubEnv("ANTHROPIC_BULK_EFFORT", "medium");
     expect(readingFor(5).effort).toBe("medium");
+  });
+  it("scales large server-side photos to 2000 px by default unless disabled with 0", () => {
+    vi.stubEnv("READ_MAX_SIDE", "");
+    expect(readSide()).toBe(2000);
+    vi.stubEnv("READ_MAX_SIDE", "1600");
+    expect(readSide()).toBe(1600);
+    vi.stubEnv("READ_MAX_SIDE", "0");
+    expect(readSide()).toBe(0);
   });
 });

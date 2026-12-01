@@ -30,7 +30,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     return new Response("This link has expired or is not valid.", { status: 404 });
   }
 
-  const { saved } = await ledger(admin);
+  const { saved } = await ledger(admin, { includeItems: false });
   const docs = saved.filter((d) => monthKey(d.doc) === share.month).sort((a, b) => exportOrder(a.doc, b.doc));
   // In parts: a busy month's ids do not fit one request's address, and one answer stops at 1000 rows
   let rows: { id: string; photo_path: string | null }[];

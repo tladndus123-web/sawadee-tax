@@ -26,7 +26,7 @@ import { calendarItems, type CalEvent, daysTo } from "./company-calendar";
 import { rowToClaim } from "./expenses";
 import { monthCosts } from "./cost-split";
 import { summarize, vatFiling } from "./dashboard";
-import { foodCostPct, ledger, salesOf, shiftMonth, sumOf, type Admin } from "./line-ask-server";
+import { foodCostPct, ledger, type LedgerData, salesOf, shiftMonth, sumOf, type Admin } from "./line-ask-server";
 import { priceRises } from "./price-watch";
 import { type Branch, branchSummaries } from "./branches";
 import { costInputs } from "./month-end-server";
@@ -42,13 +42,12 @@ import { rowToWaste } from "./waste";
 const r0 = (n: number) => Math.round(n);
 
 /** The books as short lines of text: last months, recent days, branches, unpaid bills, vendors, price rises, VAT, payroll */
-export async function booksContext(admin: Admin, today: string, deep: boolean, appUrl = ""): Promise<string> {
+export async function booksContext(admin: Admin, today: string, deep: boolean, appUrl = "", preloaded?: LedgerData): Promise<string> {
   const month = today.slice(0, 7);
   const months = Array.from({ length: deep ? 6 : 3 }, (_, i) => shiftMonth(month, -i)).reverse();
   const first = `${months[0]}-01`;
-  const [{ saved, taxId, company }, sales, branches, cats, payroll, ownTargets, inputs] = await Promise.all([
-    ledger(admin),
-    salesOf(admin, first, today),
+  const [{ saved, taxId, company }, branches, cats, payroll, ownTargets, inputs] = await Promise.all([
+    preloaded ?? ledger(admin),
     admin.from("branches").select("id, no, name, sales_target").order("sort"),
     serverCategories(),
     allRows<Record<string, unknown>>(() => admin.from("payroll_lines").select("id, month, gross, net, wht, ss_employee, ss_employer").in("month", months)),
@@ -56,6 +55,9 @@ export async function booksContext(admin: Admin, today: string, deep: boolean, a
     // Labour typed in, fixed costs without an invoice, petty cash, stock: the same as the dashboard and the P&L
     costInputs(admin),
   ]);
+  const sales = inputs.sales
+    .filter((s) => s.date >= first && s.date <= today)
+    .map((s) => ({ branch_id: s.branchId, sale_date: s.date, channel: s.channel, gross: s.gross, vat: s.vat, bills: s.bills }));
   // This month's target per branch: its own for the month, else the standing one (sales without VAT)
   const targetOf = (b: { id: unknown; sales_target: unknown }) =>
     Number((ownTargets.data ?? []).find((t) => t.branch_id === b.id)?.amount ?? b.sales_target) || 0;
@@ -254,7 +256,8 @@ export async function answer(admin: Admin, userId: string, question: string, onD
   while (history.length && history[0].role !== "user") history.shift();
   const messages: Anthropic.MessageParam[] = [...history.map((t) => ({ role: t.role, content: t.content })), { role: "user", content: question }];
 
-  const quickContext = await booksContext(admin, today, false, appUrl);
+  const booksData = await ledger(admin);
+  const quickContext = await booksContext(admin, today, false, appUrl, booksData);
   const quick = await client.messages.create({
     model: QUICK_MODEL,
     max_tokens: 3000,
@@ -276,7 +279,7 @@ export async function answer(admin: Admin, userId: string, question: string, onD
         model: DEEP_MODEL,
         max_tokens: 8000,
         output_config: { effort: "medium" },
-        system: deepSystem(await booksContext(admin, today, true, appUrl)),
+        system: [{ type: "text", text: deepSystem(await booksContext(admin, today, true, appUrl, booksData)), cache_control: { type: "ephemeral" } }],
         messages,
       });
       text = reply(deep);
@@ -310,11 +313,11 @@ export async function answer(admin: Admin, userId: string, question: string, onD
 // ── The assistant inside the app (owner, 2026-10-27): Sonnet 5.5, the books + the calendar ────────────────────────
 
 /** What is coming (45 days), what was missed, staff expense claims, drafts and days without sales */
-export async function calendarContext(admin: Admin, today: string): Promise<string> {
+export async function calendarContext(admin: Admin, today: string, preloaded?: LedgerData): Promise<string> {
   const to = new Date(Date.parse(`${today}T00:00:00Z`) + 45 * 86_400_000).toISOString().slice(0, 10);
   const from = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);
   const [{ saved, drafts }, ev, dn, staff, claims, sales, shops] = await Promise.all([
-    ledger(admin),
+    preloaded ?? ledger(admin, { includeItems: false }),
     admin.from("calendar_events").select("id, title, date, repeat, remind_days, note, amount"),
     admin.from("calendar_done").select("key"),
     admin.from("employees").select("id, name, end_date, documents"),
@@ -371,10 +374,13 @@ export async function answerInApp(admin: Admin, userId: string, question: string
   if (error) throw error;
   if (!(Number(n) > 0)) throw new Error("used up");
   const since = new Date(Date.now() - HISTORY_HOURS * 3_600_000).toISOString();
-  const [{ data: turns }, books, cal] = await Promise.all([
+  const [{ data: turns }, booksData] = await Promise.all([
     admin.from("assistant_turns").select("role, content").eq("user_id", userId).gte("created_at", since).order("created_at", { ascending: false }).limit(HISTORY_TURNS),
-    booksContext(admin, today, true, appUrl),
-    calendarContext(admin, today),
+    ledger(admin),
+  ]);
+  const [books, cal] = await Promise.all([
+    booksContext(admin, today, true, appUrl, booksData),
+    calendarContext(admin, today, booksData),
   ]);
   const history = ((turns ?? []) as { role: "user" | "assistant"; content: string }[]).reverse();
   while (history.length && history[0].role !== "user") history.shift();

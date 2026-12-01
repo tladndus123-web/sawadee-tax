@@ -9,6 +9,7 @@ import { profileLang } from "@/lib/line-menu";
 import { payrollRefunds, rowToClaim } from "@/lib/expenses";
 import { fromSatang } from "@/lib/money";
 import { payslipText, type SlipHalf } from "@/lib/payslip-text";
+import { canOpen } from "@/lib/screens";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -34,8 +35,9 @@ export async function POST(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || (await endIfExpired(supabase))) return Response.json({ error: "signin" }, { status: 401 });
-  const { data: me } = await supabase.from("members").select("role, disabled_at").eq("user_id", user.id).maybeSingle();
-  if (me?.role !== "admin" || me.disabled_at) return Response.json({ error: "forbidden" }, { status: 403 });
+  const { data: me } = await supabase.from("members").select("role, owner, admin_screens, disabled_at").eq("user_id", user.id).maybeSingle();
+  if (me?.role !== "admin" || me.disabled_at || !canOpen({ role: me.role, owner: !!me.owner, screens: (me.admin_screens as string[] | null) ?? null }, "payroll"))
+    return Response.json({ error: "forbidden" }, { status: 403 });
   if (limited(user.id)) return Response.json({ error: "rate" }, { status: 429 });
 
   const body = (await req.json().catch(() => ({}))) as { month?: string; employeeIds?: string[] };

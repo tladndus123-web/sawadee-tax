@@ -3,6 +3,9 @@
 // pasted in settings (public.bot_webhooks = a Grok Bot routine started "when a webhook is triggered"), as JSON with
 // "Authorization: Bearer <key>". Grok decides what to tell the owner. Best effort: a failed send is logged, never thrown.
 
+import dns from "node:dns/promises";
+import net from "node:net";
+import { appUrl } from "./app-url";
 import { findAnomalies } from "./anomalies";
 import { openWarnings } from "./dashboard";
 import type { Claim } from "./expenses";
@@ -21,28 +24,79 @@ export interface BotEvent {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/** True when a resolved IP is loopback, private, link-local, CGNAT,unspecified or metadata */
+export function isPrivateIp(ip: string): boolean {
+  const v4 = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
+  if (net.isIPv4(v4)) {
+    const [a, b] = v4.split(".").map(Number);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    );
+  }
+  const low = ip.toLowerCase();
+  return low === "::" || low === "::1" || low.startsWith("fc") || low.startsWith("fd") || low.startsWith("fe8") || low.startsWith("fe9") || low.startsWith("fea") || low.startsWith("feb");
+}
+
+/** Validates an outbound webhook URL: public HTTPS domain only, never IP literals, internal names or our own origin */
+export function safeWebhookUrl(raw: string, selfOrigin = appUrl()): URL | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return null;
+  let u: URL;
+  try {
+    u = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  const host = u.hostname.toLowerCase();
+  if (!host || !host.includes(".") || host.endsWith(".")) return null;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return null;
+  if (host.startsWith("[") || net.isIP(host) !== 0 || /^\d+$/.test(host)) return null;
+  try {
+    if (selfOrigin && u.origin === new URL(selfOrigin).origin) return null;
+  } catch {
+    // ignore malformed selfOrigin
+  }
+  return u;
+}
+
+/** Post one JSON payload to a validated webhook after verifying its DNS answers are public IPs */
+export async function postWebhook(url: string, key: string, payload: Record<string, unknown>): Promise<number> {
+  const u = safeWebhookUrl(url);
+  if (!u) return -1;
+  try {
+    const addrs = await dns.lookup(u.hostname, { all: true });
+    if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) return -1;
+    const r = await fetch(u.toString(), {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}`, "user-agent": "SawadeeTAX/1.0" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
+      redirect: "manual",
+    });
+    return r.status;
+  } catch (e) {
+    console.error("[bot-event] send failed:", e instanceof Error ? e.message : e);
+    return -1;
+  }
+}
+
 /** Post one event to every enabled webhook (at most 3), 8 s each; records the answer on the row */
 export async function sendBotEvent(admin: Admin, ev: BotEvent): Promise<number> {
   const { data: hooks } = await admin.from("bot_webhooks").select("id, url, key").eq("enabled", true).order("created_at").limit(3);
   if (!hooks?.length) return 0;
-  const body = JSON.stringify({ source: "Sawadee TAX", at: new Date().toISOString(), ...ev, text: [ev.title, ...ev.lines].join("\n") });
+  const payload = { source: "Sawadee TAX", at: new Date().toISOString(), ...ev, text: [ev.title, ...ev.lines].join("\n") };
   let sent = 0;
   for (const h of hooks) {
-    let status = 0;
-    try {
-      const r = await fetch(h.url as string, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${h.key as string}`, "user-agent": "SawadeeTAX/1.0" },
-        body,
-        signal: AbortSignal.timeout(8000),
-        redirect: "manual",
-      });
-      status = r.status;
-      if (r.ok) sent++;
-    } catch (e) {
-      status = -1;
-      console.error("[bot-event] send failed:", e instanceof Error ? e.message : e);
-    }
+    const status = await postWebhook(h.url as string, h.key as string, payload);
+    if (status >= 200 && status < 300) sent++;
     await admin.from("bot_webhooks").update({ last_sent_at: new Date().toISOString(), last_status: status }).eq("id", h.id);
   }
   return sent;

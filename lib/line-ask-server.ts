@@ -10,7 +10,7 @@ import { claimable, flagsFor } from "./checks";
 import { cashTip, claimTip, costTip, excelTip, forecastTip, NEXT, weekdayTip } from "./line-tips";
 import { monthCosts } from "./cost-split";
 import { daysUntil, summarize, upcoming, vatFiling } from "./dashboard";
-import { DOC_LIST_COLUMNS, type DocumentRow, type ItemRow, rowToDoc } from "./db-map";
+import { DOC_HEAD_COLUMNS, DOC_LIST_COLUMNS, type DocumentRow, type ItemRow, rowToDoc } from "./db-map";
 import { buildMonthExport } from "./export";
 import { buildMonthXlsx, XLSX_TYPE, type XlsxLabels } from "./export-xlsx";
 import { type ExcelFormat, readExcelFormat } from "./excel-format";
@@ -34,11 +34,18 @@ export const shiftMonth = (ym: string, by: number) => {
 export const lastDay = (ym: string) => shiftDay(`${shiftMonth(ym, 1)}-01`, -1);
 export const sumOf = (rows: { [k: string]: unknown }[], k: string) => rows.reduce((a, r) => a + Math.round(Number(r[k] ?? 0) * 100), 0) / 100;
 
-export async function ledger(admin: Admin) {
+export type LedgerData = Awaited<ReturnType<typeof ledger>>;
+
+export async function ledger(admin: Admin, opts: { includeItems?: boolean; unpaidOnly?: boolean } = {}) {
   // Which categories' VAT is not claimable (settings) — claimable VAT depends on it
   await serverCategories();
+  const cols = opts.includeItems === false ? DOC_HEAD_COLUMNS : DOC_LIST_COLUMNS;
   const [docs, settings] = await Promise.all([
-    allRows<Row>(() => admin.from("documents").select(DOC_LIST_COLUMNS).is("deleted_at", null)),
+    allRows<Row>(() => {
+      let q = admin.from("documents").select(cols).is("deleted_at", null);
+      if (opts.unpaidOnly) q = q.eq("paid", false).eq("status", "reviewed");
+      return q;
+    }),
     admin.from("company_settings").select("tax_id, name, excel_format").eq("id", 1).maybeSingle(),
   ]);
   if (docs.error || settings.error) throw docs.error ?? settings.error;

@@ -37,7 +37,7 @@ export async function feedIcs(admin: Admin, langIn: string, today: string): Prom
   const from = add(today, -60);
   const to = add(today, 366);
   const [{ saved }, ev, dn, staff] = await Promise.all([
-    ledger(admin),
+    ledger(admin, { includeItems: false, unpaidOnly: true }),
     admin.from("calendar_events").select("id, title, date, repeat, remind_days, note, amount"),
     admin.from("calendar_done").select("key"),
     admin.from("employees").select("id, name, nickname, end_date, documents"),

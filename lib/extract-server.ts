@@ -102,7 +102,11 @@ export const loadSharp = () =>
     }));
 
 /** Long side a normal photo is sent at (tokens grow with the pixels: 2400 px ≈ 4,200 tokens, 1568 px ≈ 1,800) */
-export const readSide = () => Number(process.env.READ_MAX_SIDE) || 0;
+export const readSide = () => {
+  const raw = process.env.READ_MAX_SIDE?.trim();
+  if (raw === "0") return 0;
+  return Number(raw) || 2000;
+};
 
 async function photoBlocks(image: Buffer, type: ImageType, maxSide = readSide()): Promise<Anthropic.ContentBlockParam[]> {
   const sharp = await loadSharp();

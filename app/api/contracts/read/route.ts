@@ -16,7 +16,7 @@ export const maxDuration = 120;
 const DIRECT_MAX = 4 * 1024 * 1024;
 
 export async function POST(req: Request) {
-  const who = await adminCaller({ full: false, perTenMinutes: 20 });
+  const who = await adminCaller({ full: true, perTenMinutes: 20 });
   if (who instanceof Response) return who;
   if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: "noKey" }, { status: 503 });
 

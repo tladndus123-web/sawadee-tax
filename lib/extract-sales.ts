@@ -49,7 +49,13 @@ export async function readSalesReport(file: Buffer, type: SourceType, signal?: A
       : { type: "image", source: { type: "base64", media_type: type, data } };
   try {
     const res = await client.messages.create(
-      { model, max_tokens: 8000, output_config: { effort }, messages: [{ role: "user", content: [source, { type: "text", text: PROMPT }] }] },
+      {
+        model,
+        max_tokens: 8000,
+        output_config: { effort },
+        system: [{ type: "text", text: PROMPT, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: [source, { type: "text", text: "Read this sales summary following the instructions." }] }],
+      },
       { signal },
     );
     if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return { ok: false, code: "aiFail", status: 502, detail: `stop_reason=${res.stop_reason}` };

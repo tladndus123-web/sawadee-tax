@@ -8,7 +8,8 @@
 const fails = new Map<string, number[]>();
 const WINDOW = 60_000;
 
-export const ipOf = (req: Request): string => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
+export const ipOf = (req: Request): string =>
+  req.headers.get("x-real-ip")?.trim() || (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
 
 const recent = (key: string, now: number) => (fails.get(key) ?? []).filter((t) => now - t < WINDOW);
 

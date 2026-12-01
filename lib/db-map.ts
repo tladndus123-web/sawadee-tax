@@ -12,8 +12,10 @@ export type DbStatus = "draft" | "reviewed";
  * ones nothing in a list uses — ai_raw (the AI's raw answer, kept for the record) and field_boxes (where each field
  * sits on the photo, needed only on one document's screen: lib/ledger-store fieldBoxesOf). Lines included.
  */
-export const DOC_LIST_COLUMNS =
-  "id, created_by, created_at, updated_by, updated_at, status, doc_type, doc_title, copy_kind, form_serial, doc_no, doc_date, date_was_buddhist, vendor_id, seller, customer, order_no, term, credit_days, due_date, sales, delivery, total, discount, after_disc, deposit, after_dep, exempt, taxable, vat, net, wht, words_printed, words, terms, signs, form_code, form_since, category, payment, paid, paid_date, confidence, unclear, note, flags, stickers, photo_path, deleted_at, deleted_by, delete_reason, tax_month, no_claim, wht_rate, wht_type, ack_flags, ack_by, ack_at, branch_id, dep_years, disposed_on, photo_hash, memo, checked_at, checked_by, document_items(*)";
+export const DOC_HEAD_COLUMNS =
+  "id, created_by, created_at, updated_by, updated_at, status, doc_type, doc_title, copy_kind, form_serial, doc_no, doc_date, date_was_buddhist, vendor_id, seller, customer, order_no, term, credit_days, due_date, sales, delivery, total, discount, after_disc, deposit, after_dep, exempt, taxable, vat, net, wht, words_printed, words, terms, signs, form_code, form_since, category, payment, paid, paid_date, confidence, unclear, note, flags, stickers, photo_path, deleted_at, deleted_by, delete_reason, tax_month, no_claim, wht_rate, wht_type, ack_flags, ack_by, ack_at, branch_id, dep_years, disposed_on, photo_hash, memo, checked_at, checked_by";
+
+export const DOC_LIST_COLUMNS = `${DOC_HEAD_COLUMNS}, document_items(*)`;
 
 export interface DocumentRow {
   id: string;

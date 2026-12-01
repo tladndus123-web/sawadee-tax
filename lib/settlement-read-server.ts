@@ -38,7 +38,7 @@ export async function readSettlement(file: SettlementFile, today: string, signal
         model: readingSetup().model,
         max_tokens: 2000,
         output_config: { effort: "low", format: { type: "json_schema", schema: SETTLEMENT_SCHEMA } },
-        system: settlementSystemPrompt(today),
+        system: [{ type: "text", text: settlementSystemPrompt(today), cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: [...content, { type: "text", text: "Read this settlement." }] }],
       },
       { signal },

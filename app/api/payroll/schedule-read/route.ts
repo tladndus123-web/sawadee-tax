@@ -4,6 +4,7 @@
 import { endIfExpired } from "@/lib/auth/session-guard";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, type SourceType } from "@/lib/extract-server";
 import { readSchedule } from "@/lib/schedule-read-server";
+import { canOpen } from "@/lib/screens";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -17,8 +18,9 @@ export async function POST(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || (await endIfExpired(supabase))) return Response.json({ error: "signin" }, { status: 401 });
-  const { data: member } = await supabase.from("members").select("role").eq("user_id", user.id).maybeSingle();
-  if (member?.role !== "admin") return Response.json({ error: "admin" }, { status: 403 });
+  const { data: member } = await supabase.from("members").select("role, owner, admin_screens, disabled_at").eq("user_id", user.id).maybeSingle();
+  if (member?.role !== "admin" || member.disabled_at || !canOpen({ role: member.role, owner: !!member.owner, screens: (member.admin_screens as string[] | null) ?? null }, "payroll"))
+    return Response.json({ error: "admin" }, { status: 403 });
   const now = Date.now();
   const recent = (hits.get(user.id) ?? []).filter((t) => now - t < 60_000);
   if (recent.length >= 8) return Response.json({ error: "rate" }, { status: 429 });

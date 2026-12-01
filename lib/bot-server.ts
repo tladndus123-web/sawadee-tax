@@ -9,7 +9,7 @@ import { booksContext, calendarContext } from "./assistant-server";
 import { hashKey, keyFromHeader } from "./bot-keys";
 import { findAnomalies } from "./anomalies";
 import { addDocumentFromFile, fromBase64 } from "./bot-docs-server";
-import { sendBotEvent, testEvent } from "./bot-events-server";
+import { safeWebhookUrl, sendBotEvent, testEvent } from "./bot-events-server";
 import { priceRises } from "./price-watch";
 import { saleValue } from "./sales";
 import { lineClient } from "./line";
@@ -26,16 +26,18 @@ import { allRows } from "./fetch-all";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** The key's row if the key is live; marks it used (at most once a minute) */
+/** The key's row if the key is live AND its creator is still an active owner; marks it used (at most once a minute) */
 export async function keyOwner(admin: Admin, header: string | null): Promise<{ id: string; name: string; createdBy: string | null } | null> {
   const key = keyFromHeader(header);
   if (!key) return null;
   const { data } = await admin.from("bot_keys").select("id, name, last_used_at, created_by").eq("key_hash", hashKey(key)).is("revoked_at", null).maybeSingle();
-  if (!data) return null;
+  if (!data?.created_by) return null;
+  const { data: m } = await admin.from("members").select("role, owner, disabled_at").eq("user_id", data.created_by as string).maybeSingle();
+  if (m?.role !== "admin" || !m.owner || m.disabled_at) return null;
   if (!data.last_used_at || Date.now() - Date.parse(data.last_used_at as string) > 60_000) {
     await admin.from("bot_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
   }
-  return { id: data.id as string, name: data.name as string, createdBy: (data.created_by as string | null) ?? null };
+  return { id: data.id as string, name: data.name as string, createdBy: data.created_by as string };
 }
 
 async function allSales(admin: Admin, from?: string, to?: string): Promise<Sale[]> {
@@ -151,7 +153,7 @@ const dateArg = (v: unknown, fallback: string) => {
 
 /** Documents matching a search, newest first (saved ones unless asked for drafts) */
 export async function findDocuments(admin: Admin, a: Record<string, unknown>, appUrl: string) {
-  const books = await ledger(admin);
+  const books = await ledger(admin, { includeItems: false });
   const pool = a.drafts === true ? books.drafts : books.saved;
   const words = String(a.text ?? "").trim().toLowerCase();
   const from = typeof a.from === "string" ? a.from : "";
@@ -192,7 +194,7 @@ export async function findDocuments(admin: Admin, a: Record<string, unknown>, ap
 
 /** Each supplier's month against the month before, biggest first, with what is unpaid */
 export async function supplierSummary(admin: Admin, month: string) {
-  const books = await ledger(admin);
+  const books = await ledger(admin, { includeItems: false });
   const [y, m] = month.split("-").map(Number);
   const prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
   const by = new Map<string, { supplier: string; taxId: string; thisMonth: number; lastMonth: number; documents: number; unpaid: number }>();
@@ -475,20 +477,15 @@ export function botTools(admin: Admin, appUrl: string, today = todayBangkok(), w
         if (!who.createdBy) throw new Error("This connection has no owner.");
         const url = String(a.url).trim();
         const key = String(a.key).trim();
-        let u: URL;
-        try {
-          u = new URL(url);
-        } catch {
-          throw new Error("url is not a URL");
-        }
-        if (u.protocol !== "https:" || url.length > 500) throw new Error("url must start with https://");
+        const u = safeWebhookUrl(url, appUrl);
+        if (!u) throw new Error("url must be a public https:// address");
         if (key.length < 8 || key.length > 300 || /\s/.test(key)) throw new Error("key is missing or too short");
         const name = String(a.name ?? "Grok Bot routine").trim().slice(0, 60) || "Grok Bot routine";
         // The same URL again replaces the old row; otherwise at most 3
-        await admin.from("bot_webhooks").delete().eq("url", url);
+        await admin.from("bot_webhooks").delete().eq("url", u.toString());
         const { count } = await admin.from("bot_webhooks").select("id", { count: "exact", head: true });
         if ((count ?? 0) >= 3) throw new Error("Already 3 webhooks. The owner removes one in Settings → Grok Bot.");
-        const { error } = await admin.from("bot_webhooks").insert({ name, url, key, created_by: who.createdBy });
+        const { error } = await admin.from("bot_webhooks").insert({ name, url: u.toString(), key, created_by: who.createdBy });
         if (error) throw new Error(error.message);
         const sent = await sendBotEvent(admin, testEvent(appUrl));
         return { registered: true, host: u.host, testDelivered: sent > 0, note: sent > 0 ? "The test event reached your routine. From now on claims and receipts worth a look arrive the same way." : "Registered, but the test event was not accepted by that URL. Check the URL and key; the owner sees the status in Settings → Grok Bot." };

@@ -1,5 +1,6 @@
 // The signed-in owner making this request (or null): an active admin with owner = true (…003200_owners.sql)
 
+import { appUrl } from "./app-url";
 import { endIfExpired } from "./auth/session-guard";
 import { supabaseServer } from "./supabase/server";
 
@@ -13,10 +14,11 @@ export async function ownerOf(): Promise<{ id: string } | null> {
   return me?.role === "admin" && me.owner && !me.disabled_at ? { id: user.id } : null;
 }
 
-/** This site's address as the caller reached it (metadata and redirects use it) */
+/** This site's verified address (never trusts an unvalidated X-Forwarded-Host from the caller) */
 export function originOf(req: Request): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
+  if (configured) return configured;
   const u = new URL(req.url);
-  const host = req.headers.get("x-forwarded-host") ?? u.host;
-  const proto = req.headers.get("x-forwarded-proto") ?? u.protocol.replace(":", "");
-  return `${proto}://${host}`;
+  if (u.hostname === "localhost" || u.hostname === "127.0.0.1") return u.origin;
+  return appUrl();
 }

@@ -3,10 +3,7 @@
 // and Noto Sans JP. fontkit subsets each face to the glyphs this sheet actually uses. Loaded only when
 // someone saves or shares — see loadSheetFonts.
 
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
-// fontkit 2 ships no types. It subsets Noto to the glyphs this sheet uses.
-// @ts-expect-error no declaration file
-import { create } from "fontkit";
+import type { PDFDocument, PDFFont, PDFPage, RGB } from "@cantoo/pdf-lib";
 
 interface GlyphFont {
   glyphForCodePoint(codePoint: number): { id: number };
@@ -59,7 +56,9 @@ function runs(text: string, faces: Record<Face, GlyphFont>): { face: Face; text:
   return out;
 }
 
-function colorOf(hex: string) {
+type RgbFn = (r: number, g: number, b: number) => RGB;
+
+function colorOf(rgb: RgbFn, hex: string) {
   const n = Number.parseInt(hex.slice(1), 16);
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
@@ -69,14 +68,21 @@ function baseline(pageH: number, top: number, size: number): number {
   return pageH - top - size * 0.8;
 }
 
-async function openFonts(fonts: SheetFontBytes): Promise<{ measure: (text: string, size: number) => number; doc: PDFDocument; embedded: Record<Face, PDFFont>; faces: Record<Face, GlyphFont> }> {
+async function openFonts(fonts: SheetFontBytes): Promise<{ measure: (text: string, size: number) => number; doc: PDFDocument; embedded: Record<Face, PDFFont>; faces: Record<Face, GlyphFont>; rgb: RgbFn }> {
+  type FontkitMod = Parameters<PDFDocument["registerFontkit"]>[0];
+  const [{ PDFDocument, rgb }, fontkit] = await Promise.all([
+    import("@cantoo/pdf-lib"),
+    // @ts-expect-error fontkit 2 ships no declaration file
+    import("fontkit") as Promise<FontkitMod>,
+  ]);
   const doc = await PDFDocument.create();
-  doc.registerFontkit({ create });
+  doc.registerFontkit(fontkit);
+  const openFace = (buf: Uint8Array) => fontkit.create(buf) as unknown as GlyphFont;
   const faces: Record<Face, GlyphFont> = {
-    latin: create(fonts.latin),
-    thai: create(fonts.thai),
-    kr: create(fonts.kr),
-    jp: create(fonts.jp),
+    latin: openFace(fonts.latin),
+    thai: openFace(fonts.thai),
+    kr: openFace(fonts.kr),
+    jp: openFace(fonts.jp),
   };
   const embedded: Record<Face, PDFFont> = {
     latin: await doc.embedFont(fonts.latin, { subset: true }),
@@ -85,7 +91,7 @@ async function openFonts(fonts: SheetFontBytes): Promise<{ measure: (text: strin
     jp: await doc.embedFont(fonts.jp, { subset: true }),
   };
   const measure = (text: string, size: number) => runs(text, faces).reduce((sum, run) => sum + embedded[run.face].widthOfTextAtSize(run.text, size), 0);
-  return { measure, doc, embedded, faces };
+  return { measure, doc, embedded, faces, rgb };
 }
 
 /** Real glyph widths, for the overflow checks. */
@@ -94,7 +100,7 @@ export async function measureWithSheetFonts(fonts: SheetFontBytes): Promise<(tex
 }
 
 export async function buildAttendancePdf(sheet: AttendanceSheet, labels: AttendanceSheetLabels, fonts: SheetFontBytes): Promise<Uint8Array> {
-  const { doc, measure, embedded, faces } = await openFonts(fonts);
+  const { doc, measure, embedded, faces, rgb } = await openFonts(fonts);
   const placed = placeSheet(sheet, labels, measure);
   const pages: PDFPage[] = [];
   for (let i = 0; i < placed.pageCount; i++) pages.push(doc.addPage([SHEET_PAGE.width, placed.pageHeights[i] ?? SHEET_PAGE.height]));
@@ -106,7 +112,7 @@ export async function buildAttendancePdf(sheet: AttendanceSheet, labels: Attenda
       y: pageH - block.y - block.h,
       width: Math.max(0, block.w),
       height: Math.max(0, block.h),
-      color: colorOf(block.fill),
+      color: colorOf(rgb, block.fill),
     });
   };
   for (const block of placed.blocks) paint(block);
@@ -116,10 +122,10 @@ export async function buildAttendancePdf(sheet: AttendanceSheet, labels: Attenda
       start: { x: rule.x, y: pageH - rule.y },
       end: { x: rule.x + rule.w, y: pageH - rule.y },
       thickness: 0.7,
-      color: colorOf(rule.color),
+      color: colorOf(rgb, rule.color),
     });
   }
-  for (const glyph of placed.glyphs) drawGlyph(pages[glyph.page], placed.pageHeights[glyph.page] ?? SHEET_PAGE.height, glyph, embedded, faces);
+  for (const glyph of placed.glyphs) drawGlyph(pages[glyph.page], placed.pageHeights[glyph.page] ?? SHEET_PAGE.height, glyph, embedded, faces, rgb);
 
   doc.setTitle(`${labels.title} ${sheet.month}`.trim());
   doc.setCreator("Sawadee TAX");
@@ -127,12 +133,12 @@ export async function buildAttendancePdf(sheet: AttendanceSheet, labels: Attenda
   return doc.save();
 }
 
-function drawGlyph(page: PDFPage | undefined, pageH: number, glyph: SheetGlyph, embedded: Record<Face, PDFFont>, faces: Record<Face, GlyphFont>) {
+function drawGlyph(page: PDFPage | undefined, pageH: number, glyph: SheetGlyph, embedded: Record<Face, PDFFont>, faces: Record<Face, GlyphFont>, rgb: RgbFn) {
   if (!page) return;
   let x = glyph.x;
   const y = baseline(pageH, glyph.y, glyph.size);
   for (const run of runs(glyph.text, faces)) {
-    page.drawText(run.text, { x, y, size: glyph.size, font: embedded[run.face], color: colorOf(glyph.color) });
+    page.drawText(run.text, { x, y, size: glyph.size, font: embedded[run.face], color: colorOf(rgb, glyph.color) });
     x += embedded[run.face].widthOfTextAtSize(run.text, glyph.size);
   }
 }

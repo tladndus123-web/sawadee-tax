@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claimEvent, testEvent } from "./bot-events-server";
+import { claimEvent, isPrivateIp, safeWebhookUrl, testEvent } from "./bot-events-server";
 import { skillMarkdown } from "./bot-skill";
 import type { Claim } from "./expenses";
 
@@ -17,6 +17,20 @@ describe("events for Grok Bot", () => {
   });
   it("the test event says what will come", () => {
     expect(testEvent("https://x.app")).toMatchObject({ event: "test", open: "https://x.app/" });
+  });
+  it("accepts only public https webhook URLs and rejects loopback, private IPs and our own origin", () => {
+    expect(safeWebhookUrl("https://hooks.x.ai/r/123", "https://thai-receipt-ledger.vercel.app")?.host).toBe("hooks.x.ai");
+    expect(safeWebhookUrl("http://hooks.x.ai/r/123", "https://thai-receipt-ledger.vercel.app")).toBeNull();
+    expect(safeWebhookUrl("https://localhost/hook", "https://thai-receipt-ledger.vercel.app")).toBeNull();
+    expect(safeWebhookUrl("https://127.0.0.1/hook", "https://thai-receipt-ledger.vercel.app")).toBeNull();
+    expect(safeWebhookUrl("https://169.254.169.254/latest/meta-data", "https://thai-receipt-ledger.vercel.app")).toBeNull();
+    expect(safeWebhookUrl("https://[::1]/hook", "https://thai-receipt-ledger.vercel.app")).toBeNull();
+    expect(safeWebhookUrl("https://thai-receipt-ledger.vercel.app/api/mcp", "https://thai-receipt-ledger.vercel.app")).toBeNull();
+    expect(isPrivateIp("10.0.0.5")).toBe(true);
+    expect(isPrivateIp("172.20.1.1")).toBe(true);
+    expect(isPrivateIp("192.168.1.1")).toBe(true);
+    expect(isPrivateIp("::ffff:127.0.0.1")).toBe(true);
+    expect(isPrivateIp("93.184.216.34")).toBe(false);
   });
 });
 

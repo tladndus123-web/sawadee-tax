@@ -37,7 +37,7 @@ export async function readContract(file: { buf: Buffer; type: ContractFileType }
         model,
         max_tokens: 3000,
         output_config: { effort: "low", format: { type: "json_schema", schema: CONTRACT_READ_SCHEMA } },
-        system: contractSystemPrompt(lang, today),
+        system: [{ type: "text", text: contractSystemPrompt(lang, today), cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: [source, { type: "text", text: "Fill in the register for this contract." }] }],
       },
       { signal },

@@ -115,11 +115,15 @@ jobs:
 
       - name: Build and deploy
         run: |
+          set -euo pipefail
           npx --yes vercel@61 build --prod --token="$VERCEL_TOKEN"
           npx --yes vercel@61 deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee deploy-url.txt
+          URL=$(tail -1 deploy-url.txt | tr -d '\r')
+          case "$URL" in https://*.vercel.app) ;; *) echo "Vercel deploy did not output a deployment URL: $URL" >&2; exit 1 ;; esac
 
       - name: Live check
         run: |
+          set -euo pipefail
           sleep 10
           curl -fsS https://thai-receipt-ledger.vercel.app/api/extract | grep -q '"slipPieces":true'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://thai-receipt-ledger.vercel.app/api/extract)" = "401"

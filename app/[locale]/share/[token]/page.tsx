@@ -32,7 +32,9 @@ export default async function SharePage({ params }: { params: Promise<{ locale: 
     );
   }
   const { month } = share;
-  const [books, { saved, taxId }, sales] = await Promise.all([monthBooks(admin, month), ledger(admin), salesOf(admin, `${month}-01`, lastDay(month))]);
+  const allBooks = await ledger(admin);
+  const [books, sales] = await Promise.all([monthBooks(admin, month, allBooks), salesOf(admin, `${month}-01`, lastDay(month))]);
+  const { saved, taxId } = allBooks;
   const docs = saved.filter((d) => monthKey(d.doc) === month).sort((a, b) => a.doc.date.localeCompare(b.doc.date) || a.doc.docNo.localeCompare(b.doc.docNo));
   const byDay = new Map<string, { gross: number; vat: number }>();
   for (const r of sales) {
