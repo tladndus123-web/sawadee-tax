@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { elsewherePairs } from "../lib/sales-slips";
-import { reportDate } from "../lib/sales-dates";
+import { booksStart, reportDate } from "../lib/sales-dates";
 const env = Object.fromEntries(readFileSync(".env.deploy", "utf8").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim().replace(/^"|"$/g, "")]));
 const db = createClient(`https://${env.SUPABASE_PROJECT_REF}.supabase.co`, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const hours = Number(process.argv[2]) || 48;
@@ -23,7 +23,7 @@ for (const s of fresh) console.log(`  ${bkk(s.created_at)} · ${branches.get(s.b
 const edited = all.filter((s) => s.updated_at >= since && s.created_at < since);
 console.log(`older lines edited in the last ${hours} h: ${edited.length}${edited.length ? " — " + edited.map((s) => `${s.sale_date} ${branches.get(s.branch_id)} ฿${s.gross}`).join(", ") : ""}`);
 
-const first = all.map((s) => s.sale_date).filter((d) => d >= "2026-09-01").sort()[0] ?? "";
+const first = booksStart(all.map((s) => s.sale_date));
 const odd = all.filter((s) => reportDate(s.sale_date, today, first).note);
 console.log(`${odd.length ? "!" : " "} dates outside the books: ${odd.length}${odd.length ? " — " + odd.map((s) => `${s.sale_date} ${branches.get(s.branch_id)} ฿${s.gross} ${s.id.slice(0, 8)}`).join(", ") : ""}`);
 const asSale = all.map((s) => ({ id: s.id, branchId: s.branch_id, date: s.sale_date, channel: s.channel, gross: Number(s.gross), vat: Number(s.vat), exempt: Number(s.exempt), bills: s.bills, docFrom: s.doc_from, docTo: s.doc_to, note: s.note, source: s.source, photoPath: s.photo_path, part: s.part }));

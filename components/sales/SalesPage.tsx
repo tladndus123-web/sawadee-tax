@@ -36,7 +36,7 @@ import { useFoodFeatures } from "@/lib/food-features-store";
 import { type SaleDraft, SaleSheet } from "./SaleSheet";
 import { groupSlips, type SlipGroup } from "@/lib/sales-slips";
 import { type ReadLine, type ReadPhoto, SalesReview } from "./SalesReview";
-import { reportDate } from "@/lib/sales-dates";
+import { booksStart, reportDate } from "@/lib/sales-dates";
 import { loadDateBasis } from "@/lib/sales-tenders-store";
 import { useChannelLabel } from "./channel-name";
 import { CostCard } from "./CostCard";
@@ -149,7 +149,7 @@ export function SalesPage() {
       // The day it is saved on: the report's date unless the company chose the upload day; a date outside the books
       // (day and month read the wrong way round) is turned back and marked (lib/sales-dates)
       const basis = await loadDateBasis().catch(() => "report" as const);
-      const firstDay = sales.reduce((a, x) => (!a || x.date < a ? x.date : a), "");
+      const firstDay = booksStart(sales.map((x) => x.date));
       const lines = json.readings.map(({ unclear, ...rest }) => {
         const d = reportDate(rest.date, today, firstDay, basis);
         const un = (unclear ?? []).filter((u) => !(u === "date" && d.note === "today"));

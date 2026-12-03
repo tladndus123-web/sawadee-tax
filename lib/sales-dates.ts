@@ -22,10 +22,30 @@ const shift = (d: string, by: number) => new Date(Date.parse(`${d}T00:00:00Z`) +
 /** How long before the first sales day a report may still be dated (filling in the month before the books began) */
 export const BEFORE_FIRST = 31;
 
+/** A real start of the books has other sales days close behind it */
+const RUN_DAYS = 14;
+const RUN_OTHERS = 2;
+
+/**
+ * The first sales day of the books. A stray line saved on a wrong date (2026-12-03: a 1 December report read as
+ * 12 January was believed, because a stray line of February counted as the first day) is not a start: the first day
+ * is the earliest day with at least two more sales days in the two weeks after it. Fewer days than that → the earliest.
+ */
+export function booksStart(dates: readonly string[]): string {
+  const days = [...new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  for (let i = 0; i < days.length; i++) {
+    const until = shift(days[i], RUN_DAYS);
+    let others = 0;
+    for (let j = i + 1; j < days.length && days[j] <= until; j++) others++;
+    if (others >= RUN_OTHERS) return days[i];
+  }
+  return days[0] ?? "";
+}
+
 /**
  * @param read the date the AI read (yyyy-mm-dd, "" when none)
  * @param today today in Bangkok
- * @param firstDay the earliest sales day in the books ("" when there are none yet)
+ * @param firstDay the first sales day of the books, from booksStart ("" when there are none yet)
  */
 export function reportDate(read: string, today: string, firstDay: string, basis: DateBasis = "report"): { date: string; note: DateNote } {
   if (basis === "today") return { date: today, note: read && read !== today ? "today" : null };

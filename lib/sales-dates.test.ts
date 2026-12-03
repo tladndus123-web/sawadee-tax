@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readDateBasis, reportDate } from "./sales-dates";
+import { booksStart, readDateBasis, reportDate } from "./sales-dates";
 
 describe("the day a read closing report is saved on", () => {
   const today = "2026-11-29", first = "2026-09-01";
@@ -37,5 +37,20 @@ describe("the day a read closing report is saved on", () => {
     expect(readDateBasis({ salesDate: "today" })).toBe("today");
     expect(readDateBasis({ salesDate: "x" })).toBe("report");
     expect(readDateBasis(null)).toBe("report");
+  });
+  it("does not take a stray line for the start of the books (the 2026-12-03 case)", () => {
+    const real = ["2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-11-30", "2026-12-01"];
+    const stray = ["2026-02-11", "2026-04-11", "2026-05-11", "2026-06-11"];
+    expect(booksStart([...stray, ...real])).toBe("2026-09-01");
+    // so a 1 December report read as 12 January is turned round again
+    expect(reportDate("2026-01-12", "2026-12-03", booksStart([...stray, ...real]))).toEqual({ date: "2026-12-01", note: "swapped" });
+    // even with the two lines that were saved wrongly that day
+    expect(booksStart(["2025-12-01", "2026-01-12", ...stray, ...real])).toBe("2026-09-01");
+    // stray days close together are still not a start when the real run comes later … unless three fall in two weeks
+    expect(booksStart(["2026-03-01", "2026-03-20", ...real])).toBe("2026-09-01");
+    // new books: fewer than three days → the earliest; none → ""
+    expect(booksStart(["2026-12-02", "2026-12-01"])).toBe("2026-12-01");
+    expect(booksStart([])).toBe("");
+    expect(booksStart(["2026-12-01", "2026-12-01", "2026-12-02", "2026-12-03"])).toBe("2026-12-01");
   });
 });
