@@ -19,6 +19,8 @@ const STRAY = [
   // on its real day — the February stray line above had made 12 January look like a day inside the books
   { id: "7f2b7388", date: "2026-01-12", real: "2026-12-01", gross: 9106 },
   { id: "abc46d74", date: "2025-12-01", real: "2026-12-01", gross: 9106 },
+  // the 2 December report (33 bills), saved on 2025-12-02 and then put in again on its real day
+  { id: "acec4d9e", date: "2025-12-02", real: "2026-12-02", gross: 9506 },
 ];
 const { data, error: e0 } = await db.from("sales").select("id, sale_date, gross, branch_id, channel").in("sale_date", STRAY.flatMap((s) => [s.date, s.real]));
 if (e0) throw e0;
