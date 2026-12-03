@@ -4,6 +4,7 @@
 
 import { fromSatang, toSatang } from "./money";
 import { CHANNELS, type Channel, vatInsideSales } from "./sales";
+import { printedDate } from "./sales-dates";
 import { classifyTender, GIVEN_AWAY, NO_RULES, type Tender, tenderGross, type TenderRules } from "./sales-tenders";
 
 export { GIVEN_AWAY };
@@ -114,6 +115,11 @@ function one(json: Record<string, unknown>, alone: boolean, rules: TenderRules):
 export function parseSalesReply(json: Record<string, unknown>, rules: TenderRules = NO_RULES): { notReport: true } | { notReport: false; readings: SalesReading[] } {
   if (json.notReport === true) return { notReport: true };
   const raw = (Array.isArray(json.entries) ? (json.entries as Record<string, unknown>[]) : [json]).slice(0, MAX_ENTRIES).filter((x) => x && typeof x === "object");
+  // The printed date, turned by the code (day/month/year), goes before the reader's own date (lib/sales-dates)
+  for (const x of raw) {
+    const printed = printedDate(x.dateText);
+    if (printed) x.date = printed;
+  }
   const perDay = new Map<unknown, number>();
   for (const x of raw) perDay.set(x.date, (perDay.get(x.date) ?? 0) + 1);
   const out: SalesReading[] = [];

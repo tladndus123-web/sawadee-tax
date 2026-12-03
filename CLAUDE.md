@@ -398,6 +398,12 @@ checks → company ledger. Used by one company's staff (admin + staff). **Full h
   swap is used when that is inside the books (marked, note on the review dialog), else it is kept and marked.
   `company_settings.extras.salesDate` = "report" (default) or "today" (the upload day), chosen in settings → 매출 리포트
   읽기 (`TenderCard`). A line with a date note opens the review dialog, not the sheet.
+- **Sales date, second round** (2026-12-03): from 1 December the reader gave month/day for the W pos date
+  ("02/12/2026" → 12 February, 3 of 3 tries), and the guard let it through because a stray February line counted as
+  the first sales day. Now (1) the reader copies the printed date as `dateText` and the code turns it day/month/year
+  (`printedDate` in lib/sales-dates, used in `parseSalesReply` before the reader's own date); (2) the first day of the
+  books is `booksStart` — the earliest day with two more sales days in the two weeks after it — so a stray line cannot
+  widen the books. Check a photo's date: `scripts/zz-date.mts <file.jpg>` (reads it 3 times).
 - **Nightly sales-upload card** (2026-11-28, owner: "매출 업로드되면 라인으로 알림 … 하루 한 번 묶어서", and "매일 저녁 열시에
   오는 거 꺼" — that was the Grok Bot "오늘 정리" routine via send_line_to_owner; the month-end report on the 1st stays):
   second Vercel cron `0 15 * * *` (22:00 Bangkok) → `/api/cron/sales-uploads`: sales lines saved in the last 24 hours, one

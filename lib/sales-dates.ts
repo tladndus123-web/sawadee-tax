@@ -56,3 +56,29 @@ export function reportDate(read: string, today: string, firstDay: string, basis:
   const swap = swappedDate(read);
   return swap && inBooks(swap) ? { date: swap, note: "swapped" } : { date: read, note: "odd" };
 }
+
+/**
+ * The date as the report prints it ("02/12/2026", "2-12-69", "02.12.2569") → yyyy-mm-dd, read the Thai way: day,
+ * month, year (2026-12-03: the reader gave 12 February for "02/12/2026" three times out of three, so the code turns the
+ * printed text itself). A Buddhist Era year is taken back 543; a two-digit year from 60 up is Buddhist (69 = 2569).
+ * "" when the text is not such a date — a month name, month first (13 or more in the middle), no real day — and the
+ * reader's own date is used.
+ */
+export function printedDate(text: unknown): string {
+  if (typeof text !== "string") return "";
+  // a time printed after it ("02/12/2026 - 11:03") is left aside
+  const day1 = text.trim().replace(/[\s,–-]+\d{1,2}[:.]\d{2}([:.]\d{2})?(\s*[AaPp][Mm])?$/, "");
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day1);
+  const m = /^(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4}|\d{2})$/.exec(day1);
+  if (!iso && !m) return "";
+  const day = Number(iso ? iso[3] : m![1]);
+  const month = Number(iso ? iso[2] : m![2]);
+  const raw = iso ? iso[1] : m![3];
+  let year = Number(raw);
+  if (raw.length === 2) year += year >= 60 ? 2500 : 2000;
+  if (year >= 2400) year -= 543;
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1) return "";
+  const out = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const d = new Date(`${out}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== out ? "" : out;
+}

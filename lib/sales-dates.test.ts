@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { booksStart, readDateBasis, reportDate } from "./sales-dates";
+import { booksStart, printedDate, readDateBasis, reportDate } from "./sales-dates";
 
 describe("the day a read closing report is saved on", () => {
   const today = "2026-11-29", first = "2026-09-01";
@@ -52,5 +52,18 @@ describe("the day a read closing report is saved on", () => {
     expect(booksStart(["2026-12-02", "2026-12-01"])).toBe("2026-12-01");
     expect(booksStart([])).toBe("");
     expect(booksStart(["2026-12-01", "2026-12-01", "2026-12-02", "2026-12-03"])).toBe("2026-12-01");
+  });
+  it("turns the printed date itself, day first (the 2026-12-03 reports)", () => {
+    expect(printedDate("02/12/2026")).toBe("2026-12-02");
+    expect(printedDate("01/12/2026")).toBe("2026-12-01");
+    expect(printedDate("30/11/2026")).toBe("2026-11-30");
+    expect(printedDate(" 2-12-2569 ")).toBe("2026-12-02");
+    expect(printedDate("02.12.69")).toBe("2026-12-02");
+    expect(printedDate("2/12/26")).toBe("2026-12-02");
+    expect(printedDate("2026-12-02")).toBe("2026-12-02");
+    expect(printedDate("02/12/2026 - 11:03")).toBe("2026-12-02");
+    expect(printedDate("02/12/2026 21:27:05")).toBe("2026-12-02");
+    // not such a date → the reader's own date is used
+    for (const x of ["", "2 Dec 2026", "12/30/2026", "31/02/2026", "00/12/2026", null, 20261202]) expect(printedDate(x)).toBe("");
   });
 });
